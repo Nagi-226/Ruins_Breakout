@@ -207,13 +207,13 @@ func _run() -> void:
 	_assert(state.intel == 0, "game_state.gd reset() intel == 0")
 
 	# -- 2026-11-22 前端启动界面契约冻结（设计文档 18 §6）--
-	# ① events.gd 新增前端信号组（7 个）
+	# ① events.gd 新增前端信号组（8 个，含原生部署失败反馈）
 	for sig_name: StringName in [&"menu_screen_changed", &"level_selected", &"level_unlocked",
-			&"save_written", &"save_loaded", &"save_deleted", &"settings_changed"]:
+			&"save_written", &"save_loaded", &"save_deleted", &"settings_changed", &"level_deployment_failed"]:
 		_assert(events.has_signal(sig_name), "events.gd exposes frontend signal " + String(sig_name))
 	# 用脚本级信号清单计数（get_signal_list() 会混入 Node 内建信号，不可用）
 	var declared_signals: Array = events.get_script().get_script_signal_list()
-	_assert(declared_signals.size() == 62, "events.gd declares 62 signals (55 + 7 frontend)")
+	_assert(declared_signals.size() == 63, "events.gd declares 63 signals (55 + 8 frontend)")
 
 	# ② game_config.gd 关卡登记表：三关条目 + 字段完整性
 	var registry = config.LEVEL_REGISTRY
@@ -269,14 +269,30 @@ func _run() -> void:
 	_assert(String(config.SETTINGS_PATH) == "user://settings.json", "SETTINGS_PATH == user://settings.json")
 	_assert(config.SETTING_KEYS.size() == 11, "SETTING_KEYS lists 11 setting ids")
 
-	# ⑥ const→var 的设置项默认值保持不变（契约冻结不得改动既有手感/音量口径）
-	_assert(float(config.FOV_BASE) == 75.0, "FOV_BASE default still 75.0")
-	_assert(float(config.AIM_SENS_FACTOR) == 0.3, "AIM_SENS_FACTOR default still 0.3")
-	_assert(float(config.VOL_SFX) == 0.8, "VOL_SFX default still 0.8")
-	_assert(float(config.VOL_LOOP) == 0.4, "VOL_LOOP default still 0.4")
-	_assert(float(config.VOL_AMBIENT) == 0.25, "VOL_AMBIENT default still 0.25")
-	_assert(float(config.SFX_PITCH_JITTER) == 0.1, "SFX_PITCH_JITTER default still 0.1")
+	# ⑥ 契约基准常量不变 + 玩家可调副本默认值等于基准
+	# ★ 基准常量必须保持 const：tests/test_conventional_rifles.gd:496 在 -s 模式直接引用
+	#   GameConfig.FOV_BASE，const 才能编译期解析（tools/README 坑 #5）。已实证：改成 var
+	#   会让该测试直接编译失败「Identifier not found: GameConfig」。
+	_assert(float(config.FOV_BASE) == 75.0, "FOV_BASE baseline still 75.0")
+	_assert(float(config.AIM_SENS_FACTOR) == 0.3, "AIM_SENS_FACTOR baseline still 0.3")
+	_assert(float(config.VOL_SFX) == 0.8, "VOL_SFX baseline still 0.8")
+	_assert(float(config.VOL_LOOP) == 0.4, "VOL_LOOP baseline still 0.4")
+	_assert(float(config.VOL_AMBIENT) == 0.25, "VOL_AMBIENT baseline still 0.25")
+	_assert(float(config.SFX_PITCH_JITTER) == 0.1, "SFX_PITCH_JITTER baseline still 0.1")
 	_assert(float(config.view_sensitivity) == 2.0, "view_sensitivity default still 2.0")
+	_assert(float(config.setting_fov) == float(config.FOV_BASE), "setting_fov default equals FOV_BASE baseline")
+	_assert(float(config.setting_ads_sensitivity) == float(config.AIM_SENS_FACTOR),
+		"setting_ads_sensitivity default equals AIM_SENS_FACTOR baseline")
+	_assert(float(config.setting_vol_sfx) == float(config.VOL_SFX), "setting_vol_sfx default equals VOL_SFX baseline")
+	_assert(float(config.setting_vol_loop) == float(config.VOL_LOOP), "setting_vol_loop default equals VOL_LOOP baseline")
+	_assert(float(config.setting_vol_ambient) == float(config.VOL_AMBIENT),
+		"setting_vol_ambient default equals VOL_AMBIENT baseline")
+	_assert(float(config.setting_sfx_pitch_jitter) == float(config.SFX_PITCH_JITTER),
+		"setting_sfx_pitch_jitter default equals SFX_PITCH_JITTER baseline")
+	_assert(float(config.setting_vol_master) == 1.0, "setting_vol_master default == 1.0")
+	_assert(bool(config.setting_invert_y) == false, "setting_invert_y default == false")
+	_assert(bool(config.setting_show_minimap) == true, "setting_show_minimap default == true")
+	_assert(bool(config.setting_show_damage_numbers) == true, "setting_show_damage_numbers default == true")
 
 	# ⑦ game_state.gd 关卡进度字段
 	_assert(state.current_level == &"", "game_state.gd reset() current_level cleared")

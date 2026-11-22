@@ -12,13 +12,16 @@ config_version=5
 
 config/name="Snuffers — Godot Spike"
 config/features=PackedStringArray("4.6")
-run/main_scene="res://scenes/ui/title_screen.tscn" ; 开头画面（07 §3.1）：徽记缓显后进 main.tscn
+config/icon="res://assets/branding/snuffers_icon.png"
+config/windows_native_icon="res://assets/branding/snuffers_icon.ico"
+run/main_scene="res://scenes/ui/title_screen.tscn" ; 开头画面（07 §3.1）：徽记缓显后接入行动终端
 
 [autoload]
 
 Events="*res://autoload/events.gd"
 GameConfig="*res://autoload/game_config.gd"
 GameState="*res://autoload/game_state.gd"
+FrontendManager="*res://autoload/frontend_manager.gd"
 
 [display]
 

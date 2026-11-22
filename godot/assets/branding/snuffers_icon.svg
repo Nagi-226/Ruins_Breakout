@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#39434b"/><stop offset=".38" stop-color="#171d22"/><stop offset="1" stop-color="#090c10"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d2d7d4"/><stop offset=".45" stop-color="#839198"/><stop offset="1" stop-color="#38474f"/></linearGradient>
+    <linearGradient id="cut" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fd493e"/><stop offset=".55" stop-color="#b72425"/><stop offset="1" stop-color="#751819"/></linearGradient>
+  </defs>
+  <!-- A sealed breaching plate. No star, globe, sword, or EDAA insignia. -->
+  <path d="M220 76H804L944 216V774L804 924H220L80 774V216Z" fill="#080b0e" stroke="#8a979d" stroke-width="18"/>
+  <path d="M239 109H785L910 236V756L784 890H240L114 756V236Z" fill="url(#armor)"/>
+  <path d="M240 109H785L841 168H270L175 262V695L114 756V236Z" fill="#a0adb5" opacity=".14"/>
+  <path d="M220 845H758L850 745V310L910 236V756L784 890H240Z" fill="#000" opacity=".5"/>
+  <!-- Opposed crushing jaws: the extinguished torch is held under pressure. -->
+  <path d="M236 254L468 379V472L236 348Z" fill="url(#steel)"/>
+  <path d="M788 254L556 379V472L788 348Z" fill="url(#steel)"/>
+  <path d="M256 585L468 694V793L256 686Z" fill="#52636c"/>
+  <path d="M768 585L556 694V793L768 686Z" fill="#283944"/>
+  <!-- A thick, broken red energy scar: readable at desktop icon size. -->
+  <path d="M623 223H493L356 524H490L401 790L684 435H546Z" fill="#080b0e" stroke="#080b0e" stroke-width="30" stroke-linejoin="bevel"/>
+  <path d="M617 232H500L372 511H510L427 748L659 450H524Z" fill="url(#cut)"/>
+  <path d="M500 232H528L418 476H372Z" fill="#ff9680" opacity=".55"/>
+  <path d="M492 554L560 466H601L478 630Z" fill="#ff5d49" opacity=".6"/>
+  <!-- Classification seal cuts, broad enough to survive 32 px rasterization. -->
+  <path d="M284 176H394V207H284ZM634 176H744V207H634ZM284 817H394V848H284ZM634 817H744V848H634Z" fill="#a72826"/>
+</svg>

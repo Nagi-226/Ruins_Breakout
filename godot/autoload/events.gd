@@ -138,6 +138,8 @@ signal menu_screen_changed(screen: StringName)
 ## 选中关卡并确认部署（关卡选择界面广播，随后由主菜单切场景）。
 ## level_id 必须是 GameConfig.LEVEL_REGISTRY 的键。
 signal level_selected(level_id: StringName)
+## 部署请求失败。行动终端显示错误，原作业保持不变。
+signal level_deployment_failed(level_id: StringName, error: Error)
 ## 关卡解锁（完成一关后解锁下一关；关卡选择界面刷新用）。
 signal level_unlocked(level_id: StringName)
 ## 存档写入完成。slot_id: &"auto_<level_id>" 或 &"manual_0..2"

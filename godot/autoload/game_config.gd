@@ -15,7 +15,7 @@ const SPEED_PRONE: float = 0.72 ## 趴下移速 u/s（0.08×0.15×60，L3432/L32
 #  三部位耐久制取消一并退役——腿部受伤减速机制不再存在。）
 
 const MOUSE_SENS_BASE: float = 0.002 ## 视角系数 movement×0.002×sens（L2815）
-var AIM_SENS_FACTOR: float = 0.3 ## 开镜灵敏度倍率（L2814；2026-11-22 契约冻结：const→var 供设置面板实时调整）
+const AIM_SENS_FACTOR: float = 0.3 ## 开镜灵敏度倍率（L2814；契约基准，不可动——玩家可调值见 setting_ads_sensitivity）
 const PITCH_CLAMP: float = 1.2 ## 俯仰 ±rad（L2817）
 var view_sensitivity: float = 2.0 ## 设置滑条 0.3–5.0，默认 2.0（L326/L255）
 
@@ -38,7 +38,7 @@ const STEP_MAX_HEIGHT: float = 0.35 ## 自动上台阶最大高度 m（2026-10-1
 const INTERACT_RANGE: float = 2.4 ## E 键通用交互距离 m（2026-10-18 机主立项：开门等；准星射线命中才生效）
 const NV_SFX_CUT_TIME: float = 0.85 ## 夜视开关音效截短时长 s（2026-10-18 机主裁决：原音源偏长，播到此时长后 0.12s 淡出截停）
 
-var FOV_BASE: float = 75.0 ## 主相机 FOV（L465；2026-11-22 契约冻结：const→var 供设置面板实时调整；引用方 player_controller.gd:116/692/695 与 test_conventional_rifles.gd:496 全为运行时读，无编译期折叠依赖）
+const FOV_BASE: float = 75.0 ## 主相机 FOV（L465；契约基准，不可动——玩家可调值见 setting_fov。★ 本常量必须保持 const：tests/test_conventional_rifles.gd:496 在 -s 模式直接引用它，const 才能编译期解析（tools/README 坑 #5））
 # —— 按住开镜（ADS，2026-10-19 机主立项：右键由「切换潜行观感」改为按住开镜）——
 const RIFLE_ADS_FOV: float = 60.0 ## EM-68A 全息瞄具开镜 FOV（全息=低倍率，微收窄）
 const PISTOL_ADS_FOV: float = 65.0 ## EM-57P 点状瞄具开镜 FOV
@@ -1106,10 +1106,10 @@ const HELI_UNLOCK_CABIN_DIST: float = 6.0 ## 通讯小屋解锁距离（L3749）
 const EXTRACT_BOARD_RADIUS: float = 5.0 ## 登机判定半径（L3694）
 
 # ===== 音频总线音量（L392）=====
-var VOL_SFX: float = 0.8 ## 音效组（2026-11-22 契约冻结：const→var 供设置面板实时调整；消费方 audio_manager.gd:49）
-var VOL_LOOP: float = 0.4 ## 循环组（脚步/直升机）（2026-11-22 契约冻结：const→var；消费方 audio_manager.gd:50）
-var VOL_AMBIENT: float = 0.25 ## 环境组（2026-11-22 契约冻结：const→var；消费方 audio_manager.gd:51）
-var SFX_PITCH_JITTER: float = 0.1 ## 枪声音高抖动 ±10%（L392；2026-11-22 契约冻结：const→var 供设置面板调整；消费方 audio_manager.gd:70）
+const VOL_SFX: float = 0.8 ## 音效组（契约基准，不可动——玩家可调值见 setting_vol_sfx）
+const VOL_LOOP: float = 0.4 ## 循环组（脚步/直升机）（契约基准，不可动——玩家可调值见 setting_vol_loop）
+const VOL_AMBIENT: float = 0.25 ## 环境组（契约基准，不可动——玩家可调值见 setting_vol_ambient）
+const SFX_PITCH_JITTER: float = 0.1 ## 枪声音高抖动 ±10%（L392；契约基准，不可动——玩家可调值见 setting_sfx_pitch_jitter）
 
 # ===== 武器选择分类（2026-10-29 机主裁决：Half-Life 数字类别 + 同键循环 + 滚轮）=====
 const WEAPON_CATEGORIES: Array = [
@@ -1492,6 +1492,9 @@ const M700_DUPLEX_INNER_LENGTH: float = 0.120
 const M700_DUPLEX_OUTER_HALF_WIDTH: float = 0.0035
 
 # ===== 前端启动界面（2026-11-22 蜂后契约冻结 · 设计文档 18 §6.2）=====
+const MENU_SCENE_PATH: String = "res://scenes/ui/main_menu.tscn"
+const MENU_BACKGROUND_PATH: String = "res://assets/ui/menu/thunderstorm.png"
+const PROGRESS_PATH: String = "user://progress.json" ## 关卡解锁记录；不冒充任务存档
 # 本组是「主菜单 / 关卡选择 / 存档读取 / 设置」四个界面的唯一数据源。
 # 界面实现读本组常量，不得在业务脚本里另立副本。
 
@@ -1593,14 +1596,45 @@ const SAVE_FORMAT_VERSION: int = 1 ## 存档格式版本（读档时校验，不
 const SETTINGS_PATH: String = "user://settings.json" ## 设置持久化文件（与存档分离）
 
 # --- 设置项键名（settings_changed 信号与设置面板的白名单）---
+# ★ 架构约定（2026-11-22 契约冻结修订）：**契约基准常量一律保持 const 不动**，
+#   玩家可调值另存同名 setting_* 运行时副本（默认值 = 对应基准常量）。
+#   理由：GameConfig 的 const 承担 §7 对照表的验收基准语义，且 tests/ 下的 -s 模式
+#   入口脚本直接引用这些常量——const 才能在编译期解析（tools/README 坑 #5：
+#   「常量访问不受影响」；GameConfig.<var> 在 -s 模式一律误报 Identifier not found）。
+#   已实证：FOV_BASE 一旦改成 var，tests/test_conventional_rifles.gd 直接编译失败。
+#   前置项：view_sensitivity 本就是 var（既有先例），保持原名不动以免破坏引用方。
 const SETTING_KEYS: Array[StringName] = [
 	&"sensitivity", &"ads_sensitivity", &"invert_y",
 	&"fov", &"show_minimap", &"show_damage_numbers",
 	&"vol_master", &"vol_sfx", &"vol_loop", &"vol_ambient", &"sfx_pitch_jitter",
 ]
+
+# --- 运行时可调的设置值（玩家副本；默认值 = 对应契约基准常量）---
+## 基准 FOV 的玩家可调值（消费方下一轮改读本项：player_controller.gd:116/692/695）
+var setting_fov: float = FOV_BASE
+## 开镜灵敏度倍率的玩家可调值（消费方：player_controller.gd:384）
+var setting_ads_sensitivity: float = AIM_SENS_FACTOR
+## 音效组音量（消费方：audio_manager.gd:49；下一轮补 apply_bus_volumes() 实时生效）
+var setting_vol_sfx: float = VOL_SFX
+## 循环组音量（消费方：audio_manager.gd:50）
+var setting_vol_loop: float = VOL_LOOP
+## 环境组音量（消费方：audio_manager.gd:51）
+var setting_vol_ambient: float = VOL_AMBIENT
+## 枪声音高抖动（消费方：audio_manager.gd:70/78）
+var setting_sfx_pitch_jitter: float = SFX_PITCH_JITTER
+## 主音量（总控；下一轮由设置面板写入并乘算到三条总线）
+var setting_vol_master: float = 1.0
+## 反转 Y 轴（消费方：player_controller.gd 视角更新，下一轮接入）
+var setting_invert_y: bool = false
+## 显示小地图（消费方：hud.gd / minimap.gd，下一轮接入）
+var setting_show_minimap: bool = true
+## 显示伤害数字（消费方：hud.gd 伤害飘字，下一轮接入）
+var setting_show_damage_numbers: bool = true
+
 ## 设置项默认值（view_sensitivity 与其余 *_DEFAULT 不重复定义，见上）。
 const SETTING_SENSITIVITY_MIN: float = 0.3
 const SETTING_SENSITIVITY_MAX: float = 5.0
+const SETTING_SENSITIVITY_DEFAULT: float = 2.0
 const SETTING_ADS_SENSITIVITY_MIN: float = 0.1
 const SETTING_ADS_SENSITIVITY_MAX: float = 1.0
 const SETTING_FOV_MIN: float = 60.0
@@ -1610,6 +1644,8 @@ const SETTING_VOL_SFX_DEFAULT: float = 0.8
 const SETTING_VOL_LOOP_DEFAULT: float = 0.4
 const SETTING_VOL_AMBIENT_DEFAULT: float = 0.25
 const SETTING_SFX_PITCH_JITTER_DEFAULT: float = 0.1
+const SETTING_SFX_PITCH_JITTER_MIN: float = 0.0
+const SETTING_SFX_PITCH_JITTER_MAX: float = 0.3
 const SETTING_INVERT_Y_DEFAULT: bool = false
 const SETTING_SHOW_MINIMAP_DEFAULT: bool = true
 const SETTING_SHOW_DAMAGE_NUMBERS_DEFAULT: bool = true

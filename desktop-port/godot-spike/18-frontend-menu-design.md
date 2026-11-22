@@ -4,6 +4,7 @@
 > 上游：`07-snuffers-art-design.md` §3.1 徽记使用层级 / §3.2 气象代号视觉系统、`08-post-spike-roadmap.md`、设定 `E:\EDAA\人类防线-组织框架设定文档-v0.9.md`
 > 进度基线：`03-handoff-2026-11-18.md`（机主验收通过并授权 dev1→master 合入）；dev1 HEAD `171a8b6` == master
 > 本轮范围（机主 2026-11-22 裁决）：**只出设计 + 冻结契约，界面实现留下一轮**
+> 后续实施：机主已采纳 Codex 原型并批准原生菜单、独立图标及桌面启动。当前实现与验收以 `19-frontend-launcher-implementation.md` 为准；本文保留 MiniMax 提案历史供对照。
 
 ---
 
@@ -64,15 +65,15 @@ title_screen.gd:65   get_tree().change_scene_to_file(MAIN_SCENE_PATH)   # 任意
 
 `game_config.gd` 905 个常量里**只有 1 个 `var`**：`view_sensitivity`（L20）。其余全是 `const`，其中设置面板必然要动的：
 
-| 常量 | 现值 | 消费方 | const→var 影响面 |
+| 常量 | 现值 | 消费方 | 设置副本消费影响面 |
 |------|------|--------|------------------|
 | `VOL_SFX` | 0.8 | `audio_manager.gd:49` | 仅 `_setup_buses()`，需补运行时重应用 |
 | `VOL_LOOP` | 0.4 | `audio_manager.gd:50` | 同上 |
 | `VOL_AMBIENT` | 0.25 | `audio_manager.gd:51` | 同上 |
-| `FOV_BASE` | 75.0 | `player_controller.gd:116,692,695` + `test_conventional_rifles.gd:496` | 4 处读取，全为运行时读，无编译期折叠依赖 |
+| `FOV_BASE` | 75.0 | `player_controller.gd:116,692,695` + `test_conventional_rifles.gd:496` | 游戏消费方改读 `setting_fov`；脚本入口测试保留基准 const 的编译期访问 |
 | `view_sensitivity` | 2.0（已是 var） | `player_controller.gd:382` | 无需改 |
 
-`check_scripts.gd:9` 有一条注释需要留意：`GameConfig.FOV_BASE is unaffected - constants are folded at compile time`。改为 `var` 后该注释失效，但 `FOV_BASE` 无被当作编译期常量使用的证据（4 处读取均为运行时表达式），风险可控。
+实测 `FOV_BASE` 改为 `var` 会让 `tests/test_conventional_rifles.gd` 的脚本入口编译失败（`Identifier not found: GameConfig`）。因此六项基准保持 `const`，设置消费方改读 `setting_*` 运行时副本，详见 §6.2；原 `check_scripts.gd` 的常量折叠说明继续成立。
 
 ### 2.4 字体与主题现状（★ 关键约束）
 
@@ -227,9 +228,9 @@ TitleScreen (scenes/ui/title_screen.tscn)      启动层：徽记缓显 → 进�
 
 **★ 关卡编号与实际场景已分叉，需显式登记**：设定文档 12 的编号表写 `c1m2_oldtown_metro`（地铁口街区），但实际第二关工程实现是**仓库区**（`district_b.tscn`，460×320m 庭院 + 巨型仓库 + JB-02 装备区）。`03-handoff-2026-10-25.md` 起已按 `district_b` 施工。登记表以**工程实际**为准（`c1m2` = 仓库区），编号名保留 `c1m2` 以维持序列连续；若机主后续要把叙事名改回「地铁口街区」，只需改登记表 `name_cn`，不动场景。
 
-**解锁规则**：c1m1 与靶场初始解锁；完成 c1m1 后解锁 c1m2。（`alley_next` 钥匙院是 c1m1 内的穿门子场景，不进登记表。）
+**解锁规则**：c1m1 与靶场初始解锁；完成 c1m1 后解锁 c1m2。当前 `street_builder.gd` 的门 B 直接进入仓库区，钥匙在同图 E5 车库后院；`alley_next` 保留作技术储备，不进登记表。
 
-**★ 直接进入 c1m2 的语义**：正常流程是 c1m1 穿门 → 钥匙院 → 门 B → c1m2。关卡选择里直接「部署 c1m2」时，`GameState` 重置为该关起始态（武器解锁状态由 c1m2 的 builder 自行规定），**不继承 c1m1 的进度**。此语义写进 `GameState.reset_for_level()`（下一轮实现）。
+**★ 直接进入 c1m2 的语义**：当前正常流程是 c1m1 本图后院取钥匙 → 门 B → c1m2。关卡选择里直接「部署 c1m2」时，`GameState` 重置为该关起始态（武器解锁状态由 c1m2 的 builder 自行规定），**不继承 c1m1 的进度**。当前由 `FrontendManager.start_operation()` 复用 `GameState.reset()` 并清理 SceneLink 快照，见 19 实施文档。
 
 ### 4.5 存档读取 SaveLoad
 
@@ -256,21 +257,23 @@ TitleScreen (scenes/ui/title_screen.tscn)      启动层：徽记缓显 → 进�
 
 | 组 | 项 | 默认 | 范围/类型 | 落点 |
 |----|----|------|----------|------|
-| 控制 | 鼠标灵敏度 | 2.0 | 0.3–5.0 | `GameConfig.view_sensitivity`（已是 var） |
-| 控制 | 开镜灵敏度倍率 | 0.3 | 0.1–1.0 | `GameConfig.AIM_SENS_FACTOR`（const→var） |
-| 控制 | 反转 Y 轴 | false | bool | 新增 `GameConfig.setting_invert_y` |
-| 视图 | 基准 FOV | 75.0 | 60–100 | `GameConfig.FOV_BASE`（const→var） |
-| 视图 | 显示小地图 | true | bool | 新增 `GameConfig.setting_show_minimap` |
-| 视图 | 伤害数字 | true | bool | 新增 `GameConfig.setting_show_damage_numbers` |
-| 音频 | 主音量 | 1.0 | 0–1 | 新增 `GameConfig.setting_vol_master` |
-| 音频 | 音效组 | 0.8 | 0–1 | `GameConfig.VOL_SFX`（const→var） |
-| 音频 | 循环组 | 0.4 | 0–1 | `GameConfig.VOL_LOOP`（const→var） |
-| 音频 | 环境组 | 0.25 | 0–1 | `GameConfig.VOL_AMBIENT`（const→var） |
-| 音频 | 音高抖动 | 0.1 | 0–0.3 | `GameConfig.SFX_PITCH_JITTER`（const→var） |
+| 控制 | 鼠标灵敏度 | 2.0 | 0.3–5.0 | `GameConfig.view_sensitivity`（既有 var） |
+| 控制 | 开镜灵敏度倍率 | 0.3 | 0.1–1.0 | `GameConfig.setting_ads_sensitivity`（新 var，默认 = `AIM_SENS_FACTOR`） |
+| 控制 | 反转 Y 轴 | false | bool | `GameConfig.setting_invert_y`（新 var） |
+| 视图 | 基准 FOV | 75.0 | 60–100 | `GameConfig.setting_fov`（新 var，默认 = `FOV_BASE`） |
+| 视图 | 显示小地图 | true | bool | `GameConfig.setting_show_minimap`（新 var） |
+| 视图 | 伤害数字 | true | bool | `GameConfig.setting_show_damage_numbers`（新 var） |
+| 音频 | 主音量 | 1.0 | 0–1 | `GameConfig.setting_vol_master`（新 var） |
+| 音频 | 音效组 | 0.8 | 0–1 | `GameConfig.setting_vol_sfx`（新 var，默认 = `VOL_SFX`） |
+| 音频 | 循环组 | 0.4 | 0–1 | `GameConfig.setting_vol_loop`（新 var，默认 = `VOL_LOOP`） |
+| 音频 | 环境组 | 0.25 | 0–1 | `GameConfig.setting_vol_ambient`（新 var，默认 = `VOL_AMBIENT`） |
+| 音频 | 音高抖动 | 0.1 | 0–0.3 | `GameConfig.setting_sfx_pitch_jitter`（新 var，默认 = `SFX_PITCH_JITTER`） |
 
 设置**实时生效**（改滑条立刻听到／看到变化），并持久化到 `user://settings.json`（下一轮由 `SaveManager` 负责落地）。
 
 > ★ 音频三总线现状：`audio_manager._setup_buses()` 只在 `_ready` 调一次 `_ensure_bus()`。要让音量滑条实时生效，下一轮需给 `audio_manager` 加一个公开的 `apply_bus_volumes()`，由 `settings_changed` 信号驱动调用。**本轮只冻结契约，不改实现。**
+>
+> ★ 基准常量与玩家副本分离的原因见 §6.2：`GameConfig` 的 `const` 承担 §7 对照表的验收基准语义，且 `tests/` 下的 `-s` 模式入口脚本直接引用它们（`const` 才能编译期解析）。因此**不把基准常量改成 `var`**，而是新增 `setting_*` 副本，让消费方下一轮改读副本。
 
 ---
 
@@ -364,16 +367,37 @@ signal settings_changed(key: StringName, value: Variant)
 | 设置键名 | `SETTING_KEYS` | `Array[StringName]`，设置项 id 白名单（灵敏度/FOV/音量/开关） |
 | 设置默认值 | `SETTING_*_DEFAULT` 系列 | 每个可调项的默认值（`view_sensitivity` 已有 var，不重复定义） |
 
-**const→var 变更清单**（为让设置面板生效，必做）：
+**★ 架构约定（已按实证修订）：契约基准常量一律保持 `const` 不动，玩家可调值另存同名 `setting_*` 运行时副本。**
 
-| 常量 | 原 | 新 | 影响面核查 |
-|------|----|----|-----------|
-| `VOL_SFX` | const 0.8 | var 0.8 | `audio_manager.gd:49` 单点 |
-| `VOL_LOOP` | const 0.4 | var 0.4 | `audio_manager.gd:50` 单点 |
-| `VOL_AMBIENT` | const 0.25 | var 0.25 | `audio_manager.gd:51` 单点 |
-| `FOV_BASE` | const 75.0 | var 75.0 | `player_controller.gd:116,692,695` + `test_conventional_rifles.gd:496`，全为运行时读 |
-| `AIM_SENS_FACTOR` | const 0.3 | var 0.3 | `player_controller.gd` 读取 |
-| `SFX_PITCH_JITTER` | const 0.1 | var 0.1 | `audio_manager.gd:70` 单点 |
+原方案是「把六个基准常量 `const→var`」，实施中被**实证推翻**：
+
+| 实测 | 结果 |
+|------|------|
+| `FOV_BASE` 为 `const` → 跑 `test_conventional_rifles.gd` | `CONVENTIONAL_RIFLES assertions=325 failures=0` |
+| `FOV_BASE` 改为 `var` → 同一命令 | `SCRIPT ERROR: Compile Error: Identifier not found: GameConfig` |
+
+根因即 `godot/tools/README.md` 坑 #5：「`--check-only --script` 在 headless 下无法解析 autoload 成员访问（`Events.*` 信号、`GameConfig.<var>`、`GameState.*` 一律误报 `Identifier not found`；**常量访问不受影响**）」。`tests/test_conventional_rifles.gd:496` 在 `-s` 模式入口脚本里直接引用 `GameConfig.FOV_BASE`，`const` 可编译期解析，改 `var` 即编译失败。
+
+→ 修订方案：**基准常量全部不动**（它们承担 §7 对照表的验收基准语义，本就不该被玩家设置改动），另加一组运行时可调副本：
+
+| 基准常量（保持 const） | 玩家可调副本（新增 var） | 下一轮消费方 |
+|------------------------|--------------------------|-------------|
+| `FOV_BASE` 75.0 | `setting_fov` | `player_controller.gd:116/692/695` |
+| `AIM_SENS_FACTOR` 0.3 | `setting_ads_sensitivity` | `player_controller.gd:384` |
+| `VOL_SFX` 0.8 | `setting_vol_sfx` | `audio_manager.gd:49` |
+| `VOL_LOOP` 0.4 | `setting_vol_loop` | `audio_manager.gd:50` |
+| `VOL_AMBIENT` 0.25 | `setting_vol_ambient` | `audio_manager.gd:51` |
+| `SFX_PITCH_JITTER` 0.1 | `setting_sfx_pitch_jitter` | `audio_manager.gd:70/78` |
+| —（新增） | `setting_vol_master` 1.0 | 总控乘算 |
+| —（新增） | `setting_invert_y` false | `player_controller.gd` 视角 |
+| —（新增） | `setting_show_minimap` true | `hud.gd` / `minimap.gd` |
+| —（新增） | `setting_show_damage_numbers` true | `hud.gd` 伤害飘字 |
+
+副本默认值 = 对应基准常量（L1 断言逐项锁定「副本 == 基准」）。
+
+> `view_sensitivity` 本就是 `var`（既有先例），保持原名不动以免破坏 `player_controller.gd:382` 的引用；`SETTING_KEYS` 的 `&"sensitivity"` 映射到它。
+
+**本轮对既有常量的净改动 = 0**（只增注释），既有代码零回归。
 
 ### 6.3 `autoload/game_state.gd` — 新增状态字段
 
@@ -449,7 +473,7 @@ L1 断言已覆盖该语义：`reset()` 后 `levels_unlocked.size() == 2`（仅 
 | # | 项 | 说明 |
 |---|------|------|
 | 1 | **等宽字体子集化后的缺字风险** | 若子集化漏字，界面出现豆腐块。判据：子集化后必须跑一遍「界面所有中文字符都在子集内」的断言 |
-| 2 | **`FOV_BASE` const→var** | `check_scripts.gd:9` 有一条「常量编译期折叠」注释需同步更正；`test_conventional_rifles.gd:496` 的光学倍率公式依赖它，L1 必须复验 |
+| 2 | ★ **基准常量不可改 `var`**（已实证修订） | 原方案要 `FOV_BASE` 等六项 `const→var`。实测：`FOV_BASE` 一旦改成 `var`，`tests/test_conventional_rifles.gd` 在 `-s` 模式直接编译失败（`Identifier not found: GameConfig`），对照实验 `const` 时 325 断言全过。根因见 `tools/README.md` 坑 #5。**修订为：基准常量保持 `const` 不动，新增 `setting_*` 运行时副本**，消费方下一轮改读副本 |
 | 3 | **存档与 SceneLink 静态快照的耦合** | `SceneLink` 的静态字典是**进程内**的；存档要落地必须把它序列化进存档文件。语义已统一，但**跨进程恢复**（退出游戏再读档）的敌人归位逻辑尚未验证——下一轮必须有一条「退出→重启→读档→敌人归位」的真实链路断言 |
 | 4 | **关卡编号叙事名分叉** | 登记表以工程实际（c1m2＝仓库区）为准；若机主要改叙事名，只需改 `name_cn` |
 | 5 | **游戏内暂停菜单未做** | 本轮明确 out of scope。契约已备好（复用 `settings_changed`），后续开工单即可 |

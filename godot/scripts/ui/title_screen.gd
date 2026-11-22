@@ -3,16 +3,16 @@
 ## 规范：纯黑底，EDAA 徽记居中缓显（刺绣纹理特写 → 拉远至全貌，
 ## 格言三词随拉远依次可读）；标题与菜单叠加其上。
 ## 徽记唯一图样基准：godot/assets/branding/edaa_emblem.png（机主原创，禁止变体重绘）。
-## 按任意键进入主场景 main.tscn。
+## 缓显结束或按任意键接入行动终端；资产署名打开时延后接入。
 extends Control
 
-const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
 ## 缓显时长（特写 → 全貌拉远）
 const EMBLEM_REVEAL_TIME: float = 3.2
 ## 起始放大倍率（刺绣纹理特写感）
 const EMBLEM_ZOOM_FROM: float = 1.9
 
 var _started: bool = false
+var _reveal_finished: bool = false
 
 @onready var _emblem: TextureRect = $Emblem
 @onready var _title_label: Label = $TitleLabel
@@ -44,10 +44,23 @@ func _play_reveal() -> void:
 	tween.set_parallel(false)
 	tween.tween_property(_title_label, "modulate:a", 1.0, 0.8)
 	tween.tween_property(_prompt_label, "modulate:a", 1.0, 0.8)
-	# 提示语呼吸闪烁（循环）。
-	tween.tween_property(_prompt_label, "modulate:a", 0.25, 0.9)
-	tween.tween_property(_prompt_label, "modulate:a", 1.0, 0.9)
-	tween.set_loops()
+	tween.tween_callback(_on_reveal_finished)
+
+
+func _on_reveal_finished() -> void:
+	_reveal_finished = true
+	if not _credits_panel.visible:
+		_open_menu()
+
+
+func _open_menu() -> void:
+	if _started:
+		return
+	var error: Error = get_tree().change_scene_to_file(GameConfig.MENU_SCENE_PATH)
+	if error != OK:
+		push_error("TitleScreen: 主菜单加载失败 %s" % error_string(error))
+		return
+	_started = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,8 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed_key := event is InputEventKey and (event as InputEventKey).pressed
 	var pressed_button := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
 	if pressed_key or pressed_button:
-		_started = true
-		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		_open_menu()
 
 
 func _on_credits_pressed() -> void:
@@ -73,3 +85,5 @@ func _on_credits_pressed() -> void:
 func _on_credits_closed() -> void:
 	_credits_panel.hide()
 	$CreditsButton.release_focus()
+	if _reveal_finished:
+		_open_menu()

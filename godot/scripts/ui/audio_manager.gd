@@ -2,7 +2,7 @@
 ##
 ## 职责（W5 派单）：
 ## 1. _ready 时用 AudioServer 创建 sfx / loop / ambient 三条总线（挂在 Master 下），
-##    音量取自 GameConfig.VOL_SFX / VOL_LOOP / VOL_AMBIENT（linear_to_db 换算）。
+##    音量取自 GameConfig.setting_* 玩家副本，并响应 settings_changed 实时更新。
 ## 2. 对外接口：play_sfx(name) / play_loop(name) / stop_loop(name)。
 ## 3. 订阅 Events 信号完成战斗音效接线（接线表见 _connect_events 注释）。
 ##
@@ -46,9 +46,15 @@ func _exit_tree() -> void:
 
 ## 创建三条总线并设置音量（幂等：总线已存在则只刷新音量，防止重复 add_bus）。
 func _setup_buses() -> void:
-	_ensure_bus(BUS_SFX, GameConfig.VOL_SFX)
-	_ensure_bus(BUS_LOOP, GameConfig.VOL_LOOP)
-	_ensure_bus(BUS_AMBIENT, GameConfig.VOL_AMBIENT)
+	apply_bus_volumes()
+
+
+## 选项即时生效；Master 保持独立总控，子总线保留各组的相对音量。
+func apply_bus_volumes() -> void:
+	_ensure_bus(&"Master", GameConfig.setting_vol_master)
+	_ensure_bus(BUS_SFX, GameConfig.setting_vol_sfx)
+	_ensure_bus(BUS_LOOP, GameConfig.setting_vol_loop)
+	_ensure_bus(BUS_AMBIENT, GameConfig.setting_vol_ambient)
 
 
 func _ensure_bus(bus_name: StringName, volume_linear: float) -> void:
@@ -58,7 +64,8 @@ func _ensure_bus(bus_name: StringName, volume_linear: float) -> void:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, bus_name)
 		AudioServer.set_bus_send(idx, &"Master")
-	AudioServer.set_bus_volume_db(idx, linear_to_db(volume_linear))
+	AudioServer.set_bus_mute(idx, volume_linear <= 0.0)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(volume_linear, 0.00001)))
 
 
 ## 播放一次性音效（sfx 总线）；枪声类自动附加随机音高抖动。
@@ -67,7 +74,7 @@ func _ensure_bus(bus_name: StringName, volume_linear: float) -> void:
 func play_sfx(sound_name: StringName, max_time: float = 0.0) -> void:
 	var pitch: float = -1.0 ## 负值 = 不设置 pitch_scale（保持默认 1.0）
 	if sound_name in GUN_SOUNDS:
-		var jitter: float = GameConfig.SFX_PITCH_JITTER
+		var jitter: float = GameConfig.setting_sfx_pitch_jitter
 		pitch = randf_range(1.0 - jitter, 1.0 + jitter)
 	_spawn_sfx(sound_name, pitch, max_time)
 
@@ -75,7 +82,7 @@ func play_sfx(sound_name: StringName, max_time: float = 0.0) -> void:
 ## 播放一次性音效并叠加音高基值（敌人机枪降调复用步枪音源用）；
 ## 实际 pitch = base_pitch × (1 ± GameConfig.SFX_PITCH_JITTER)。
 func play_sfx_pitched(sound_name: StringName, base_pitch: float) -> void:
-	var jitter: float = GameConfig.SFX_PITCH_JITTER
+	var jitter: float = GameConfig.setting_sfx_pitch_jitter
 	_spawn_sfx(sound_name, base_pitch * randf_range(1.0 - jitter, 1.0 + jitter))
 
 
@@ -198,6 +205,7 @@ func _enable_loop(stream: AudioStream) -> void:
 ## 2026-08-20 机主指令：人呻吟声违和——player_hurt/enemy_death 两条人声链路整体移除
 ## （信号 player_damaged/enemy_died 在 HUD/GameState 侧仍正常使用，仅音频不再消费）。
 func _connect_events() -> void:
+	Events.settings_changed.connect(_on_settings_changed)
 	Events.weapon_fired.connect(_on_weapon_fired)
 	Events.weapon_charge_fired.connect(_on_weapon_charge_fired)
 	Events.weapon_reloaded.connect(_on_weapon_reloaded)
@@ -222,6 +230,7 @@ func _connect_events() -> void:
 
 
 func _disconnect_events() -> void:
+	Events.settings_changed.disconnect(_on_settings_changed)
 	Events.weapon_fired.disconnect(_on_weapon_fired)
 	Events.weapon_charge_fired.disconnect(_on_weapon_charge_fired)
 	Events.weapon_reloaded.disconnect(_on_weapon_reloaded)
@@ -241,6 +250,11 @@ func _disconnect_events() -> void:
 	Events.medkit_picked.disconnect(_on_medkit_picked)
 	Events.intel_picked.disconnect(_on_intel_picked)
 	Events.nano_mode_changed.disconnect(_on_nano_mode_changed)
+
+
+func _on_settings_changed(key: StringName, _value: Variant) -> void:
+	if key in [&"vol_master", &"vol_sfx", &"vol_loop", &"vol_ambient"]:
+		apply_bus_volumes()
 
 
 func _on_nano_mode_changed(mode: StringName) -> void:

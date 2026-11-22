@@ -113,7 +113,7 @@ func _ready() -> void:
 	capsule.radius = GameConfig.PLAYER_RADIUS
 	capsule.height = GameConfig.PLAYER_HEIGHT_STAND
 	_collision_shape.position.y = GameConfig.PLAYER_HEIGHT_STAND * 0.5
-	_camera.fov = GameConfig.FOV_BASE
+	_camera.fov = GameConfig.setting_fov
 	_camera.position.y = GameConfig.CAM_HEIGHT_STAND
 	_cam_height_target = GameConfig.CAM_HEIGHT_STAND
 	_cam_height_from = GameConfig.CAM_HEIGHT_STAND
@@ -203,6 +203,7 @@ func _ready() -> void:
 	_setup_viewmodel_depth()
 	# 承伤管线挂接（发射侧在 enemy_base._damage_player；结算收口在本类 _apply_damage）。
 	Events.player_damaged.connect(_apply_damage)
+	Events.settings_changed.connect(_on_settings_changed)
 
 
 ## 瞄具双网格加载：完整网格从场景内武器子树实测持有，开孔网格从独立 GLB 提取。
@@ -381,9 +382,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var motion := event as InputEventMouseMotion
 		var sens: float = GameConfig.MOUSE_SENS_BASE * GameConfig.view_sensitivity
 		if GameState.is_aiming:
-			sens *= GameConfig.AIM_SENS_FACTOR
+			sens *= GameConfig.setting_ads_sensitivity
 		rotation.y -= motion.relative.x * sens
-		_pitch = clampf(_pitch - motion.relative.y * sens, -GameConfig.PITCH_CLAMP, GameConfig.PITCH_CLAMP)
+		var pitch_direction := -1.0 if GameConfig.setting_invert_y else 1.0
+		_pitch = clampf(_pitch - motion.relative.y * sens * pitch_direction, -GameConfig.PITCH_CLAMP, GameConfig.PITCH_CLAMP)
 		_camera.rotation.x = _pitch
 		return
 
@@ -689,10 +691,10 @@ func _process(delta: float) -> void:
 		else:
 			_weapon_mount.position = _mount_hip_pos.lerp(
 				_ads_mount_targets.get(GameState.current_weapon, _mount_hip_pos), _ads_weight)
-		var fov_target: float = _ads_fov_targets.get(GameState.current_weapon, GameConfig.FOV_BASE)
-		if GameState.current_weapon in [&"em86s", &"em127g", &"em127m", &"em120r", &"sr25", &"m700"]:
+		var fov_target: float = _ads_fov_targets.get(GameState.current_weapon, GameConfig.setting_fov)
+		if GameState.current_weapon in [&"em86s", &"em127g", &"em127m", &"em120r", &"sig516", &"sr25", &"m700"]:
 			fov_target = _scope_fovs()[_em86s_zoom_index]
-		_camera.fov = lerpf(GameConfig.FOV_BASE, fov_target, _ads_weight)
+		_camera.fov = lerpf(GameConfig.setting_fov, fov_target, _ads_weight)
 		var camera_forward: float = GameConfig.SHOTGUN_ADS_CAMERA_FORWARD if GameState.current_weapon == &"shotgun" else 0.0
 		_camera.position.z = _camera_hip_z - camera_forward * _ads_weight
 	# EM-57S-2 前方眼位：近平面截口移出画面下缘，收镜和切枪恢复原近平面。
@@ -788,6 +790,16 @@ func _process(delta: float) -> void:
 		if pair.node.mesh != target_mesh:
 			pair.node.mesh = target_mesh
 	_apply_viewmodel_depth(delta)
+
+
+## 设置事件直接刷新当前眼位；静止腰射及已稳定开镜也立即生效。
+func _on_settings_changed(key: StringName, _value: Variant) -> void:
+	if key != &"fov":
+		return
+	var fov_target: float = _ads_fov_targets.get(GameState.current_weapon, GameConfig.setting_fov)
+	if GameState.current_weapon in [&"em86s", &"em127g", &"em127m", &"em120r", &"sig516", &"sr25", &"m700"]:
+		fov_target = _scope_fovs()[_em86s_zoom_index]
+	_camera.fov = lerpf(GameConfig.setting_fov, fov_target, _ads_weight)
 
 
 func _setup_viewmodel_depth() -> void:
@@ -983,12 +995,12 @@ func _set_aiming(aiming: bool) -> void:
 
 
 func _scope_fovs() -> Array[float]:
-	if GameState.current_weapon == &"sig516":
-		return [GameConfig.SIG516_ADS_FOV]
-	if GameState.current_weapon == &"sr25":
-		return GameConfig.SR25_SCOPE_FOVS
-	if GameState.current_weapon == &"m700":
-		return GameConfig.M700_SCOPE_FOVS
+	if GameState.current_weapon in [&"sig516", &"sr25", &"m700"]:
+		# 传统光学镜按玩家基础视野保持真实倍率；默认视野与既有标定同源。
+		var fovs: Array[float] = []
+		for zoom in _scope_zooms():
+			fovs.append(rad_to_deg(2.0 * atan(tan(deg_to_rad(GameConfig.setting_fov) * 0.5) / zoom)))
+		return fovs
 	return GameConfig.EM127G_SCOPE_FOVS if GameState.current_weapon in [&"em127g", &"em127m", &"em120r"] else GameConfig.EM86S_SCOPE_FOVS
 
 

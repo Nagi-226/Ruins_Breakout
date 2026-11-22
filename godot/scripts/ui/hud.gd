@@ -90,6 +90,8 @@ var _damage_tween: Tween
 var _kill_label_base_y: float = 0.0
 ## 伤害飘字基准 y（_ready 时记录，上飘动画的起点）。
 var _damage_label_base_y: float = 0.0
+## 记录底图加载后的可用性；选项开启不能让缺失底图的小地图重新出现。
+var _minimap_default_visible: bool = false
 
 
 func _ready() -> void:
@@ -105,6 +107,8 @@ func _ready() -> void:
 		get_node("Minimap").visible = true
 		get_node("CompassBar").show_mission_markers = false
 		_intel_label.visible = false
+	_minimap_default_visible = get_node("Minimap").visible and bool(get_node("Minimap").get("_map_ok"))
+	_apply_display_settings()
 	_build_weapon_selector()
 	_refresh_all_from_state()
 	_refresh_mission(true)
@@ -357,6 +361,7 @@ func _set_bar(bar: ProgressBar, current: float, maximum: float) -> void:
 
 
 func _connect_events() -> void:
+	Events.settings_changed.connect(_on_settings_changed)
 	Events.player_health_changed.connect(_on_player_health_changed)
 	Events.player_damaged.connect(_on_player_damaged)
 	Events.armor_changed.connect(_on_armor_changed)
@@ -383,6 +388,7 @@ func _connect_events() -> void:
 
 
 func _disconnect_events() -> void:
+	Events.settings_changed.disconnect(_on_settings_changed)
 	Events.player_health_changed.disconnect(_on_player_health_changed)
 	Events.player_damaged.disconnect(_on_player_damaged)
 	Events.armor_changed.disconnect(_on_armor_changed)
@@ -406,6 +412,19 @@ func _disconnect_events() -> void:
 	Events.mission_completed.disconnect(_on_mission_ended)
 	Events.game_over.disconnect(_on_game_over)
 	Events.nano_mode_changed.disconnect(_on_nano_mode_changed)
+
+
+func _apply_display_settings() -> void:
+	get_node("Minimap").visible = _minimap_default_visible and GameConfig.setting_show_minimap
+	if not GameConfig.setting_show_damage_numbers:
+		if _damage_tween != null and _damage_tween.is_valid():
+			_damage_tween.kill()
+		_damage_label.hide()
+
+
+func _on_settings_changed(key: StringName, _value: Variant) -> void:
+	if key in [&"show_minimap", &"show_damage_numbers"]:
+		_apply_display_settings()
 
 
 func _on_nano_mode_changed(mode: StringName) -> void:
@@ -669,6 +688,8 @@ func _on_enemy_died(_enemy: Node) -> void:
 ## 伤害数值飘字：准星下方显示伤害量，上飘淡出；爆头加大字号 + 警示橙区分；
 ## 即杀量（≥ DAMAGE_TEXT_INSTAKILL_THRESHOLD，如狙击 999 / RPG 爆径 9999）显示「击毙」替代数字。
 func _on_damage_dealt(amount: float, is_headshot: bool) -> void:
+	if not GameConfig.setting_show_damage_numbers:
+		return
 	if amount >= DAMAGE_TEXT_INSTAKILL_THRESHOLD:
 		_damage_label.text = DAMAGE_TEXT_INSTAKILL_LABEL
 	else:
