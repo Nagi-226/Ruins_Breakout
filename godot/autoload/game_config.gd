@@ -15,7 +15,7 @@ const SPEED_PRONE: float = 0.72 ## 趴下移速 u/s（0.08×0.15×60，L3432/L32
 #  三部位耐久制取消一并退役——腿部受伤减速机制不再存在。）
 
 const MOUSE_SENS_BASE: float = 0.002 ## 视角系数 movement×0.002×sens（L2815）
-const AIM_SENS_FACTOR: float = 0.3 ## 开镜灵敏度倍率（L2814）
+var AIM_SENS_FACTOR: float = 0.3 ## 开镜灵敏度倍率（L2814；2026-11-22 契约冻结：const→var 供设置面板实时调整）
 const PITCH_CLAMP: float = 1.2 ## 俯仰 ±rad（L2817）
 var view_sensitivity: float = 2.0 ## 设置滑条 0.3–5.0，默认 2.0（L326/L255）
 
@@ -38,7 +38,7 @@ const STEP_MAX_HEIGHT: float = 0.35 ## 自动上台阶最大高度 m（2026-10-1
 const INTERACT_RANGE: float = 2.4 ## E 键通用交互距离 m（2026-10-18 机主立项：开门等；准星射线命中才生效）
 const NV_SFX_CUT_TIME: float = 0.85 ## 夜视开关音效截短时长 s（2026-10-18 机主裁决：原音源偏长，播到此时长后 0.12s 淡出截停）
 
-const FOV_BASE: float = 75.0 ## 主相机 FOV（L465）
+var FOV_BASE: float = 75.0 ## 主相机 FOV（L465；2026-11-22 契约冻结：const→var 供设置面板实时调整；引用方 player_controller.gd:116/692/695 与 test_conventional_rifles.gd:496 全为运行时读，无编译期折叠依赖）
 # —— 按住开镜（ADS，2026-10-19 机主立项：右键由「切换潜行观感」改为按住开镜）——
 const RIFLE_ADS_FOV: float = 60.0 ## EM-68A 全息瞄具开镜 FOV（全息=低倍率，微收窄）
 const PISTOL_ADS_FOV: float = 65.0 ## EM-57P 点状瞄具开镜 FOV
@@ -1106,10 +1106,10 @@ const HELI_UNLOCK_CABIN_DIST: float = 6.0 ## 通讯小屋解锁距离（L3749）
 const EXTRACT_BOARD_RADIUS: float = 5.0 ## 登机判定半径（L3694）
 
 # ===== 音频总线音量（L392）=====
-const VOL_SFX: float = 0.8 ## 音效组
-const VOL_LOOP: float = 0.4 ## 循环组（脚步/直升机）
-const VOL_AMBIENT: float = 0.25 ## 环境组
-const SFX_PITCH_JITTER: float = 0.1 ## 枪声音高抖动 ±10%（L392）
+var VOL_SFX: float = 0.8 ## 音效组（2026-11-22 契约冻结：const→var 供设置面板实时调整；消费方 audio_manager.gd:49）
+var VOL_LOOP: float = 0.4 ## 循环组（脚步/直升机）（2026-11-22 契约冻结：const→var；消费方 audio_manager.gd:50）
+var VOL_AMBIENT: float = 0.25 ## 环境组（2026-11-22 契约冻结：const→var；消费方 audio_manager.gd:51）
+var SFX_PITCH_JITTER: float = 0.1 ## 枪声音高抖动 ±10%（L392；2026-11-22 契约冻结：const→var 供设置面板调整；消费方 audio_manager.gd:70）
 
 # ===== 武器选择分类（2026-10-29 机主裁决：Half-Life 数字类别 + 同键循环 + 滚轮）=====
 const WEAPON_CATEGORIES: Array = [
@@ -1490,3 +1490,126 @@ const SR25_MILDOT_RADIUS: float = 0.0025
 const SR25_MILDOT_COUNT: int = 4
 const M700_DUPLEX_INNER_LENGTH: float = 0.120
 const M700_DUPLEX_OUTER_HALF_WIDTH: float = 0.0035
+
+# ===== 前端启动界面（2026-11-22 蜂后契约冻结 · 设计文档 18 §6.2）=====
+# 本组是「主菜单 / 关卡选择 / 存档读取 / 设置」四个界面的唯一数据源。
+# 界面实现读本组常量，不得在业务脚本里另立副本。
+
+# --- 档案页配色（设定 v0.9 人类防线档案页 CSS 变量直译，零转译损耗）---
+const UI_ARCHIVE_BG := Color(0.0392, 0.0431, 0.0510) ## #0a0b0d 档案页底色
+const UI_ARCHIVE_PANEL := Color(0.0706, 0.0784, 0.0941) ## #121418 面板底
+const UI_ARCHIVE_PANEL2 := Color(0.0863, 0.0980, 0.1255) ## #161920 次级面板底
+const UI_ARCHIVE_BORDER := Color(0.1529, 0.1686, 0.2000) ## #272b33 分隔线
+const UI_ARCHIVE_TEXT := Color(0.8471, 0.8471, 0.8235) ## #d8d8d2 正文
+const UI_ARCHIVE_TEXT_DIM := Color(0.5451, 0.5647, 0.6039) ## #8b909a 弱化字
+const UI_ARCHIVE_ACCENT := Color(0.7882, 0.6078, 0.2471) ## #c99b3f 琥珀强调（--amber）
+const UI_ARCHIVE_RED := Color(0.6392, 0.1686, 0.1412) ## #a32b24 警示红（--red）
+## 战术 HUD 青蓝——关卡卡内嵌预览区专用，与游戏内 visor_frame.gd / hud.gd 主色一致。
+const UI_HUD_CYAN := Color(0.4, 0.95, 1.0)
+
+# --- 威胁定级六级色标（设定 v0.9.2：灰/绿/蓝/紫/金/红，档案卡色标）---
+const THREAT_TIER_COLORS: Dictionary = {
+	&"gray": Color(0.3529, 0.3725, 0.4157), ## #5a5f6a
+	&"green": Color(0.2471, 0.4196, 0.3098), ## #3f6b4f
+	&"blue": Color(0.2392, 0.3529, 0.5490), ## #3d5a8c
+	&"purple": Color(0.3020, 0.3216, 0.5255), ## #4d5286
+	&"amber": Color(0.7882, 0.6078, 0.2471), ## #c99b3f
+	&"red": Color(0.6392, 0.1686, 0.1412), ## #a32b24
+}
+## 威胁定级 → 中文名（档案卡标签用）
+const THREAT_TIER_NAMES: Dictionary = {
+	&"gray": "未定级", &"green": "绿色", &"blue": "蓝色",
+	&"purple": "紫色", &"amber": "金色", &"red": "红色",
+}
+
+# --- 关卡登记表（关卡选择界面的唯一数据源）---
+## level_id → {
+##   "code": 显示编号, "name_cn": 中文地名, "name_en": 英文代号,
+##   "scene_path": 实际场景路径, "threat_tier": &"gray"/&"green"/&"blue"/&"purple"/&"amber"/&"red",
+##   "response_level": &"none"/&"four"/&"three"/&"two"/&"one",
+##   "order_index": 排序, "is_official": false=靶场等非正式场景,
+##   "preview_map": 缩略图底图（复用 minimap 离线底图）, "preview_calib": 标定 JSON,
+##   "brief": 简报文本, "area": 区域尺寸文本, "garrison": 驻军构成文本 }
+## ★ 关卡编号与叙事名的分叉：设定文档 12 写 c1m2=地铁口街区，但工程实际实现的是
+##   仓库区（district_b.tscn，03-handoff-2026-10-25 起施工）。本表以工程实际为准，
+##   叙事名若要改回只改 name_cn，不动场景。
+const LEVEL_REGISTRY: Dictionary = {
+	&"c1m1": {
+		"code": "c1m1",
+		"name_cn": "城中村南段",
+		"name_en": "OLD TOWN SOUTH",
+		"scene_path": "res://scenes/levels/street_playable.tscn",
+		"threat_tier": &"blue",
+		"response_level": &"three",
+		"order_index": 0,
+		"is_official": true,
+		"preview_map": "res://assets/ui/minimap_street.png",
+		"preview_calib": "res://assets/ui/minimap_street.json",
+		"brief": "主街与 T 字横街，巷弄深处仍在放电。取证终端散在二层与车库。",
+		"area": "主街 120m + 南延走廊",
+		"garrison": "人类寄生体 · 孢子",
+	},
+	&"c1m2": {
+		"code": "c1m2",
+		"name_cn": "仓库区",
+		"name_en": "DISTRICT B",
+		"scene_path": "res://scenes/levels/district_b.tscn",
+		"threat_tier": &"purple",
+		"response_level": &"two",
+		"order_index": 1,
+		"is_official": true,
+		"preview_map": "res://assets/ui/minimap_district_b.png",
+		"preview_calib": "res://assets/ui/minimap_district_b.json",
+		"brief": "货区庭院与巨型仓库。JB-02 装甲车后舱可领装，夹层通向屋顶。",
+		"area": "460 × 320 m",
+		"garrison": "人类寄生体 30 · 孢子 24 · 二次变异体 10",
+	},
+	&"range": {
+		"code": "RANGE",
+		"name_cn": "综合武器靶场",
+		"name_en": "WEAPONS RANGE",
+		"scene_path": "res://scenes/levels/weapons_range.tscn",
+		"threat_tier": &"gray",
+		"response_level": &"none",
+		"order_index": 2,
+		"is_official": false,
+		"preview_map": "res://assets/ui/minimap_range.png",
+		"preview_calib": "res://assets/ui/minimap_range.json",
+		"brief": "全武器解锁的实弹校准场。非正式场景，不计入任务进度。",
+		"area": "灰盒竞技场",
+		"garrison": "无（靶标）",
+	},
+}
+## 初始解锁的关卡（c1m1 与靶场；c1m2 需完成 c1m1 后由 level_unlocked 解锁）。
+const LEVELS_INITIAL_UNLOCKED: Array[StringName] = [&"c1m1", &"range"]
+## 关卡顺序（关卡选择界面列表序 + 解锁链顺序）。
+const LEVEL_ORDER: Array[StringName] = [&"c1m1", &"c1m2", &"range"]
+
+# --- 存档约定（下一轮 SaveManager autoload 消费）---
+const SAVE_DIR: String = "user://saves/" ## 存档目录（存档文件 = <slot_id>.json）
+const SAVE_SLOT_COUNT: int = 3 ## 手动槽数量（manual_0 .. manual_2）
+const SAVE_AUTO_SLOT_ID: StringName = &"auto" ## 自动槽前缀，实际槽 id = "auto_<level_id>"
+const SAVE_FORMAT_VERSION: int = 1 ## 存档格式版本（读档时校验，不匹配则拒绝加载）
+const SETTINGS_PATH: String = "user://settings.json" ## 设置持久化文件（与存档分离）
+
+# --- 设置项键名（settings_changed 信号与设置面板的白名单）---
+const SETTING_KEYS: Array[StringName] = [
+	&"sensitivity", &"ads_sensitivity", &"invert_y",
+	&"fov", &"show_minimap", &"show_damage_numbers",
+	&"vol_master", &"vol_sfx", &"vol_loop", &"vol_ambient", &"sfx_pitch_jitter",
+]
+## 设置项默认值（view_sensitivity 与其余 *_DEFAULT 不重复定义，见上）。
+const SETTING_SENSITIVITY_MIN: float = 0.3
+const SETTING_SENSITIVITY_MAX: float = 5.0
+const SETTING_ADS_SENSITIVITY_MIN: float = 0.1
+const SETTING_ADS_SENSITIVITY_MAX: float = 1.0
+const SETTING_FOV_MIN: float = 60.0
+const SETTING_FOV_MAX: float = 100.0
+const SETTING_VOL_MASTER_DEFAULT: float = 1.0
+const SETTING_VOL_SFX_DEFAULT: float = 0.8
+const SETTING_VOL_LOOP_DEFAULT: float = 0.4
+const SETTING_VOL_AMBIENT_DEFAULT: float = 0.25
+const SETTING_SFX_PITCH_JITTER_DEFAULT: float = 0.1
+const SETTING_INVERT_Y_DEFAULT: bool = false
+const SETTING_SHOW_MINIMAP_DEFAULT: bool = true
+const SETTING_SHOW_DAMAGE_NUMBERS_DEFAULT: bool = true

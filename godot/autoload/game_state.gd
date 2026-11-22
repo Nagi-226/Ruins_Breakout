@@ -90,6 +90,14 @@ var is_night: bool = true
 ## E1/E2 巷子尽头坚固铁栅栏门的钥匙（2026-10-25 机主裁决的任务链：门A场景=找钥匙，
 ## 持钥匙开坚固门B进入下一街区；SceneLink.requires_key 消费。reset() 不清——跨场景任务态）
 var gate_key_have: bool = false
+## 当前关卡 id（关卡选择界面写入；&"" = 未选）（2026-11-22 契约冻结 · 设计文档 18 §6.3）
+var current_level: StringName = &""
+## 已解锁关卡 id 集合（level_id → true）（2026-11-22 契约冻结）
+## reset() 只补齐 GameConfig.LEVELS_INITIAL_UNLOCKED 的初始解锁项、**不清已有进度**——
+## 任务重开与返回标题保留关卡解锁/完成记录；仅「新游戏」流程由前端显式清空。
+var levels_unlocked: Dictionary = {}
+## 已完成关卡 id 集合（level_id → true）（2026-11-22 契约冻结）
+var levels_completed: Dictionary = {}
 
 
 func _ready() -> void:
@@ -180,3 +188,13 @@ func reset() -> void:
 	heli_time_left = GameConfig.HELI_COUNTDOWN
 	mission_phase = MissionPhase.INFILTRATE
 	night_vision = false
+	current_level = &""
+	_ensure_initial_levels()
+
+
+## 补齐初始解锁关卡（c1m1 与靶场）。只增不删——已完成/已解锁的关卡记录
+## 跨任务重开保留，避免「打赢 c1m1 → 重开本关 → 进度被清」的自伤路径。
+func _ensure_initial_levels() -> void:
+	for lid: StringName in GameConfig.LEVELS_INITIAL_UNLOCKED:
+		if not levels_unlocked.has(lid):
+			levels_unlocked[lid] = true

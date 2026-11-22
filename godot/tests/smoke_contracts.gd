@@ -206,6 +206,91 @@ func _run() -> void:
 	# 取证终端计数（2026-10-07 冻结新增状态字段）：reset() 必须归零（换图/重开不串档）。
 	_assert(state.intel == 0, "game_state.gd reset() intel == 0")
 
+	# -- 2026-11-22 前端启动界面契约冻结（设计文档 18 §6）--
+	# ① events.gd 新增前端信号组（7 个）
+	for sig_name: StringName in [&"menu_screen_changed", &"level_selected", &"level_unlocked",
+			&"save_written", &"save_loaded", &"save_deleted", &"settings_changed"]:
+		_assert(events.has_signal(sig_name), "events.gd exposes frontend signal " + String(sig_name))
+	# 用脚本级信号清单计数（get_signal_list() 会混入 Node 内建信号，不可用）
+	var declared_signals: Array = events.get_script().get_script_signal_list()
+	_assert(declared_signals.size() == 62, "events.gd declares 62 signals (55 + 7 frontend)")
+
+	# ② game_config.gd 关卡登记表：三关条目 + 字段完整性
+	var registry = config.LEVEL_REGISTRY
+	_assert(registry.size() == 3, "game_config.gd LEVEL_REGISTRY has 3 entries (2 official + range)")
+	_assert(registry.has(&"c1m1") and registry.has(&"c1m2") and registry.has(&"range"),
+		"game_config.gd LEVEL_REGISTRY holds c1m1 / c1m2 / range")
+	for lid: StringName in [&"c1m1", &"c1m2", &"range"]:
+		var rec: Dictionary = registry[lid]
+		for field: String in ["code", "name_cn", "name_en", "scene_path", "threat_tier",
+				"response_level", "order_index", "is_official", "preview_map", "preview_calib",
+				"brief", "area", "garrison"]:
+			_assert(rec.has(field), "LEVEL_REGISTRY[%s] has field %s" % [String(lid), field])
+		_assert(ResourceLoader.exists(rec["scene_path"]),
+			"LEVEL_REGISTRY[%s].scene_path exists on disk" % String(lid))
+		_assert(FileAccess.file_exists(rec["preview_map"]),
+			"LEVEL_REGISTRY[%s].preview_map exists on disk" % String(lid))
+		_assert(FileAccess.file_exists(rec["preview_calib"]),
+			"LEVEL_REGISTRY[%s].preview_calib exists on disk" % String(lid))
+	_assert(String(registry[&"c1m1"]["scene_path"]) == "res://scenes/levels/street_playable.tscn",
+		"LEVEL_REGISTRY c1m1 maps to street_playable.tscn")
+	_assert(String(registry[&"c1m2"]["scene_path"]) == "res://scenes/levels/district_b.tscn",
+		"LEVEL_REGISTRY c1m2 maps to district_b.tscn")
+	_assert(String(registry[&"range"]["scene_path"]) == "res://scenes/levels/weapons_range.tscn",
+		"LEVEL_REGISTRY range maps to weapons_range.tscn")
+	_assert(bool(registry[&"range"]["is_official"]) == false and bool(registry[&"c1m1"]["is_official"]) == true,
+		"LEVEL_REGISTRY marks range as non-official and c1m1 as official")
+	_assert(config.LEVEL_ORDER.size() == 3 and config.LEVEL_ORDER[0] == &"c1m1" and config.LEVEL_ORDER[1] == &"c1m2",
+		"game_config.gd LEVEL_ORDER chains c1m1 -> c1m2 -> range")
+
+	# ③ 威胁六级色标（设定 v0.9.2 灰/绿/蓝/紫/金/红）
+	var tiers = config.THREAT_TIER_COLORS
+	_assert(tiers.size() == 6, "game_config.gd THREAT_TIER_COLORS has 6 tiers")
+	for tname: StringName in [&"gray", &"green", &"blue", &"purple", &"amber", &"red"]:
+		_assert(tiers.has(tname), "THREAT_TIER_COLORS has tier " + String(tname))
+		_assert(config.THREAT_TIER_NAMES.has(tname), "THREAT_TIER_NAMES has tier " + String(tname))
+	_assert(tiers[&"blue"] == Color(0.2392, 0.3529, 0.5490), "threat tier blue == #3d5a8c")
+	_assert(tiers[&"purple"] == Color(0.3020, 0.3216, 0.5255), "threat tier purple == #4d5286")
+	_assert(tiers[&"red"] == Color(0.6392, 0.1686, 0.1412), "threat tier red == #a32b24")
+
+	# ④ 档案页配色直译（设定档案页 CSS 变量）
+	_assert(config.UI_ARCHIVE_BG == Color(0.0392, 0.0431, 0.0510), "UI_ARCHIVE_BG == #0a0b0d")
+	_assert(config.UI_ARCHIVE_PANEL == Color(0.0706, 0.0784, 0.0941), "UI_ARCHIVE_PANEL == #121418")
+	_assert(config.UI_ARCHIVE_BORDER == Color(0.1529, 0.1686, 0.2000), "UI_ARCHIVE_BORDER == #272b33")
+	_assert(config.UI_ARCHIVE_TEXT == Color(0.8471, 0.8471, 0.8235), "UI_ARCHIVE_TEXT == #d8d8d2")
+	_assert(config.UI_ARCHIVE_ACCENT == Color(0.7882, 0.6078, 0.2471), "UI_ARCHIVE_ACCENT == #c99b3f")
+	_assert(config.UI_HUD_CYAN == Color(0.4, 0.95, 1.0), "UI_HUD_CYAN matches in-game HUD accent")
+
+	# ⑤ 存档与设置约定
+	_assert(String(config.SAVE_DIR) == "user://saves/", "SAVE_DIR == user://saves/")
+	_assert(int(config.SAVE_SLOT_COUNT) == 3, "SAVE_SLOT_COUNT == 3")
+	_assert(config.SAVE_AUTO_SLOT_ID == &"auto", "SAVE_AUTO_SLOT_ID == auto")
+	_assert(int(config.SAVE_FORMAT_VERSION) == 1, "SAVE_FORMAT_VERSION == 1")
+	_assert(String(config.SETTINGS_PATH) == "user://settings.json", "SETTINGS_PATH == user://settings.json")
+	_assert(config.SETTING_KEYS.size() == 11, "SETTING_KEYS lists 11 setting ids")
+
+	# ⑥ const→var 的设置项默认值保持不变（契约冻结不得改动既有手感/音量口径）
+	_assert(float(config.FOV_BASE) == 75.0, "FOV_BASE default still 75.0")
+	_assert(float(config.AIM_SENS_FACTOR) == 0.3, "AIM_SENS_FACTOR default still 0.3")
+	_assert(float(config.VOL_SFX) == 0.8, "VOL_SFX default still 0.8")
+	_assert(float(config.VOL_LOOP) == 0.4, "VOL_LOOP default still 0.4")
+	_assert(float(config.VOL_AMBIENT) == 0.25, "VOL_AMBIENT default still 0.25")
+	_assert(float(config.SFX_PITCH_JITTER) == 0.1, "SFX_PITCH_JITTER default still 0.1")
+	_assert(float(config.view_sensitivity) == 2.0, "view_sensitivity default still 2.0")
+
+	# ⑦ game_state.gd 关卡进度字段
+	_assert(state.current_level == &"", "game_state.gd reset() current_level cleared")
+	_assert(state.levels_unlocked.size() == 2 and state.levels_unlocked.has(&"c1m1")
+			and state.levels_unlocked.has(&"range"),
+		"game_state.gd reset() unlocks c1m1 and range only")
+	_assert(state.levels_completed.size() == 0, "game_state.gd reset() keeps no completed level")
+	# 进度不被 reset() 清掉：模拟完成 c1m1 后解锁 c1m2，再 reset() 应仍保留。
+	state.levels_completed[&"c1m1"] = true
+	state.levels_unlocked[&"c1m2"] = true
+	state.reset()
+	_assert(state.levels_completed.has(&"c1m1") and state.levels_unlocked.has(&"c1m2"),
+		"game_state.gd reset() preserves level progress across mission restart")
+
 	_free_autoloads()
 
 	if _failures > 0:

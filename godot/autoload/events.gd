@@ -130,3 +130,21 @@ signal night_vision_toggled(enabled: bool)
 signal message_posted(text: String)
 ## 击杀数变化。
 signal kills_changed(kills: int)
+
+# ===== 前端菜单 / 关卡 / 存档 / 设置 =====
+## 菜单屏幕切换。screen: &"title" / &"main_menu" / &"level_select" / &"save_load" / &"settings" / &"credits"
+## 2026-11-22 蜂后契约冻结新增（前端启动界面设计文档 18 §6.1）。
+signal menu_screen_changed(screen: StringName)
+## 选中关卡并确认部署（关卡选择界面广播，随后由主菜单切场景）。
+## level_id 必须是 GameConfig.LEVEL_REGISTRY 的键。
+signal level_selected(level_id: StringName)
+## 关卡解锁（完成一关后解锁下一关；关卡选择界面刷新用）。
+signal level_unlocked(level_id: StringName)
+## 存档写入完成。slot_id: &"auto_<level_id>" 或 &"manual_0..2"
+signal save_written(slot_id: StringName)
+## 存档读取完成。
+signal save_loaded(slot_id: StringName)
+## 存档删除。
+signal save_deleted(slot_id: StringName)
+## 设置项变更（实时生效的驱动信号）。key 见 GameConfig.SETTING_KEYS；value 为 float/bool/StringName
+signal settings_changed(key: StringName, value: Variant)
