@@ -3,6 +3,9 @@
 ## Reference canvas 只定义排版，不定义玩法参数；Credits 复用原 title_screen 的完整台账。
 extends Control
 
+## 暂停设置复用本界面；默认值保留独立启动菜单的行为。
+@export var pause_settings_mode: bool = false
+
 const REFERENCE_SIZE := Vector2(1920, 1080)
 const SCREEN_FADE_TIME: float = 0.25
 const EMBLEM_PATH: String = "res://assets/branding/edaa_emblem.png"
@@ -39,14 +42,17 @@ var _mono_font: SystemFont
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not pause_settings_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_build_theme()
-	_build_background()
+	if not pause_settings_mode:
+		_build_background()
 	_interface = Control.new()
 	_interface.name = "Interface"
 	_interface.size = REFERENCE_SIZE
 	add_child(_interface)
-	_build_header_footer()
+	if not pause_settings_mode:
+		_build_header_footer()
 	_build_home()
 	_build_missions()
 	_build_settings()
@@ -61,7 +67,7 @@ func _ready() -> void:
 	_layout_interface()
 	_refresh_settings()
 	_refresh_mission()
-	_on_screen_changed(&"main_menu")
+	_on_screen_changed(&"settings" if pause_settings_mode else &"main_menu")
 
 
 func _exit_tree() -> void:
@@ -292,7 +298,7 @@ func _deploy_selected() -> void:
 
 
 func _start_new() -> void:
-	var error: Error = FrontendManager.start_new_operation()
+	var error: Error = FrontendManager.request_new_operation()
 	if error != OK:
 		_show_error("无法接入作业区域", error_string(error))
 
@@ -488,10 +494,18 @@ func _show_archive() -> void:
 
 
 func _route(screen: StringName) -> void:
+	if pause_settings_mode:
+		if screen == &"main_menu":
+			Events.pause_settings_closed.emit()
+		return
 	Events.menu_screen_changed.emit(screen)
 
 
 func _on_screen_changed(screen: StringName) -> void:
+	if pause_settings_mode and screen != &"settings":
+		return
+	if pause_settings_mode and is_visible_in_tree():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if screen == &"save_load":
 		screen = &"archive"
 	if not _screens.has(screen):
@@ -505,7 +519,8 @@ func _on_screen_changed(screen: StringName) -> void:
 	active.modulate.a = 0.0
 	_screen_tween = create_tween()
 	_screen_tween.tween_property(active, "modulate:a", 1.0, SCREEN_FADE_TIME)
-	_background.modulate.a = 0.95 if screen == &"main_menu" else 0.08
+	if _background != null:
+		_background.modulate.a = 0.95 if screen == &"main_menu" else 0.08
 	_update_focus_neighbors(screen)
 	var controls: Array[Control] = _visible_focus_controls(screen)
 	if not controls.is_empty():
@@ -522,6 +537,8 @@ func _on_level_unlocked(_level_id: StringName) -> void:
 
 
 func _on_deployment_failed(_level_id: StringName, error: Error) -> void:
+	if pause_settings_mode or not is_visible_in_tree():
+		return
 	_show_error("无法接入作业区域", error_string(error))
 
 
@@ -548,13 +565,17 @@ func _play_click() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _exit_dialog != null and _exit_dialog.visible:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if _screen != &"main_menu":
+			if pause_settings_mode:
+				Events.pause_settings_closed.emit()
+			elif _screen != &"main_menu":
 				_route(&"main_menu")
 			else:
 				_request_exit()
@@ -606,7 +627,7 @@ func _workspace_heading(screen: Control, english: String, heading: String, capti
 	_label(screen, english, Rect2(148, 169, 1030, 25), 14, GameConfig.UI_ARCHIVE_TEXT_DIM, true)
 	_label(screen, heading, Rect2(145, 203, 450, 49), 36)
 	_label(screen, caption, Rect2(455, 221, 640, 27), 16, GameConfig.UI_ARCHIVE_TEXT_DIM)
-	var back := _button(screen, "BackButton", Rect2(1500, 204, 265, 42), "← 返回主菜单", Callable(self, "_route").bind(&"main_menu"))
+	var back := _button(screen, "BackButton", Rect2(1500, 204, 265, 42), "← 返回暂停菜单" if pause_settings_mode else "← 返回主菜单", Callable(self, "_route").bind(&"main_menu"))
 	for key: StringName in _screens:
 		if _screens[key] == screen:
 			_focus_order[key].append(back)

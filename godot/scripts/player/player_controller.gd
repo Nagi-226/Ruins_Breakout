@@ -204,6 +204,7 @@ func _ready() -> void:
 	# 承伤管线挂接（发射侧在 enemy_base._damage_player；结算收口在本类 _apply_damage）。
 	Events.player_damaged.connect(_apply_damage)
 	Events.settings_changed.connect(_on_settings_changed)
+	Events.gameplay_input_cancelled.connect(_on_gameplay_input_cancelled)
 
 
 ## 瞄具双网格加载：完整网格从场景内武器子树实测持有，开孔网格从独立 GLB 提取。
@@ -568,6 +569,13 @@ func _release_jump() -> void:
 		_jump_queued = true
 		_jump_power_queued = _jump_charge_time >= GameConfig.NANO_POWER_JUMP_HOLD_TIME
 	_jump_charge_time = 0.0
+
+
+## 暂停前取消尚未消费的跳跃输入，不模拟松键产生新跳跃。
+func _on_gameplay_input_cancelled() -> void:
+	_jump_charge_time = 0.0
+	_jump_queued = false
+	_jump_power_queued = false
 
 
 func _update_nano_energy(delta: float, moving: bool) -> void:

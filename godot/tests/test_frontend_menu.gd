@@ -66,7 +66,8 @@ func _run() -> void:
 	menu._mission_buttons[&"range"].pressed.emit()
 	_assert(menu._selected_level == &"range" and not menu._deploy_button.disabled, "the real range card enables deployment")
 	menu._deploy_button.pressed.emit()
-	await process_frame
+	while manager.is_loading():
+		await process_frame
 	await process_frame
 	_assert(current_scene != null and current_scene.scene_file_path == config.LEVEL_REGISTRY[&"range"]["scene_path"], "pressing the actual deployment button loads the native range")
 	_assert(state.current_level == &"range", "the actual deployment button sets the current operation")

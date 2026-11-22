@@ -150,3 +150,17 @@ signal save_loaded(slot_id: StringName)
 signal save_deleted(slot_id: StringName)
 ## 设置项变更（实时生效的驱动信号）。key 见 GameConfig.SETTING_KEYS；value 为 float/bool/StringName
 signal settings_changed(key: StringName, value: Variant)
+
+# ===== 作业加载 / 暂停（20-loading-pause-implementation.md）=====
+signal operation_loading_started(level_id: StringName)
+signal operation_loading_progress(level_id: StringName, progress: float, phase: StringName)
+signal operation_loading_finished(level_id: StringName)
+signal operation_loading_failed(level_id: StringName, error: Error)
+signal game_pause_requested()
+signal game_resume_requested()
+signal game_menu_requested()
+signal game_quit_requested()
+signal game_pause_changed(paused: bool)
+signal pause_settings_closed()
+## 暂停前取消缓存输入；不模拟切枪、松开扳机或跳跃。
+signal gameplay_input_cancelled()

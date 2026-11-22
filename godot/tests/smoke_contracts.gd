@@ -213,7 +213,15 @@ func _run() -> void:
 		_assert(events.has_signal(sig_name), "events.gd exposes frontend signal " + String(sig_name))
 	# 用脚本级信号清单计数（get_signal_list() 会混入 Node 内建信号，不可用）
 	var declared_signals: Array = events.get_script().get_script_signal_list()
-	_assert(declared_signals.size() == 63, "events.gd declares 63 signals (55 + 8 frontend)")
+	_assert(declared_signals.size() == 74, "events.gd declares 74 signals (63 + 11 loading/pause)")
+	for sig_name: StringName in [&"operation_loading_started", &"operation_loading_progress",
+			&"operation_loading_finished", &"operation_loading_failed", &"game_pause_requested",
+			&"game_resume_requested", &"game_menu_requested", &"game_quit_requested",
+			&"game_pause_changed", &"pause_settings_closed", &"gameplay_input_cancelled"]:
+		_assert(events.has_signal(sig_name), "events.gd exposes loading/pause signal " + String(sig_name))
+	_assert(ResourceLoader.exists(config.LOADING_SCREEN_SCENE_PATH) and ResourceLoader.exists(config.PAUSE_MENU_SCENE_PATH), "native loading and pause scenes exist at their frozen paths")
+	_assert(config.LOADING_CANVAS_LAYER > config.PAUSE_CANVAS_LAYER and config.PAUSE_CANVAS_LAYER > 0, "loading always covers the pause layer")
+	_assert(config.LOADING_RESOURCE_PROGRESS_MAX == 0.9 and config.LOADING_TIMEOUT_SECONDS == 120.0, "real resource progress reserves its final scene-readiness phase")
 
 	# ② game_config.gd 关卡登记表：三关条目 + 字段完整性
 	var registry = config.LEVEL_REGISTRY

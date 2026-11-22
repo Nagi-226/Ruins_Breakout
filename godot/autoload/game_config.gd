@@ -1495,6 +1495,12 @@ const M700_DUPLEX_OUTER_HALF_WIDTH: float = 0.0035
 const MENU_SCENE_PATH: String = "res://scenes/ui/main_menu.tscn"
 const MENU_BACKGROUND_PATH: String = "res://assets/ui/menu/thunderstorm.png"
 const PROGRESS_PATH: String = "user://progress.json" ## 关卡解锁记录；不冒充任务存档
+const LOADING_SCREEN_SCENE_PATH: String = "res://scenes/ui/loading_screen.tscn"
+const PAUSE_MENU_SCENE_PATH: String = "res://scenes/ui/pause_menu.tscn"
+const LOADING_CANVAS_LAYER: int = 120
+const PAUSE_CANVAS_LAYER: int = 100
+const LOADING_RESOURCE_PROGRESS_MAX: float = 0.9
+const LOADING_TIMEOUT_SECONDS: float = 120.0
 # 本组是「主菜单 / 关卡选择 / 存档读取 / 设置」四个界面的唯一数据源。
 # 界面实现读本组常量，不得在业务脚本里另立副本。
 

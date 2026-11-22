@@ -13,6 +13,14 @@ const SETTING_PROPERTIES: Dictionary = {
 
 var _last_scene_path := ""
 var _pending_menu_screen: StringName = &""
+var _loading := false
+var _loading_progress := 0.0
+var _loading_scene_deployment := false
+var _loading_mouse_mode := Input.MOUSE_MODE_VISIBLE
+var _loading_screen: CanvasLayer
+var _pause_menu: CanvasLayer
+var _operation_paused := false
+var _pause_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
 func _ready() -> void:
@@ -26,6 +34,12 @@ func _ready() -> void:
 	get_tree().scene_changed.connect(_on_scene_changed)
 	Events.mission_completed.connect(_on_mission_completed)
 	Events.level_selected.connect(_on_level_selected)
+	Events.game_pause_requested.connect(pause_operation)
+	Events.game_resume_requested.connect(resume_operation)
+	Events.game_menu_requested.connect(return_to_menu)
+	Events.game_quit_requested.connect(_on_quit_requested)
+	_loading_screen = _create_overlay(GameConfig.LOADING_SCREEN_SCENE_PATH)
+	_pause_menu = _create_overlay(GameConfig.PAUSE_MENU_SCENE_PATH)
 
 
 func _exit_tree() -> void:
@@ -35,6 +49,181 @@ func _exit_tree() -> void:
 		Events.mission_completed.disconnect(_on_mission_completed)
 	if Events.level_selected.is_connected(_on_level_selected):
 		Events.level_selected.disconnect(_on_level_selected)
+	Events.game_pause_requested.disconnect(pause_operation)
+	Events.game_resume_requested.disconnect(resume_operation)
+	Events.game_menu_requested.disconnect(return_to_menu)
+	Events.game_quit_requested.disconnect(_on_quit_requested)
+
+
+func _create_overlay(path: String) -> CanvasLayer:
+	var packed := load(path) as PackedScene
+	if packed == null or not packed.can_instantiate():
+		push_error("FrontendManager: overlay could not be loaded: " + path)
+		return null
+	var overlay := packed.instantiate() as CanvasLayer
+	if overlay == null:
+		push_error("FrontendManager: overlay must be a CanvasLayer: " + path)
+		return null
+	add_child(overlay)
+	overlay.hide()
+	return overlay
+
+
+func request_new_operation() -> Error:
+	return request_operation(GameConfig.LEVELS_INITIAL_UNLOCKED[0], true)
+
+
+func request_operation(id: StringName, new_campaign: bool = false) -> Error:
+	if _loading or get_tree().paused:
+		return ERR_BUSY
+	if not GameConfig.LEVEL_REGISTRY.has(id):
+		return ERR_INVALID_PARAMETER
+	if not is_level_unlocked(id):
+		return ERR_UNAUTHORIZED
+	var path: String = GameConfig.LEVEL_REGISTRY[id]["scene_path"]
+	if not ResourceLoader.exists(path):
+		return ERR_FILE_NOT_FOUND
+	if _loading_screen == null:
+		return ERR_UNAVAILABLE
+	_loading = true
+	_loading_progress = 0.0
+	_loading_mouse_mode = Input.mouse_mode
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_loading_screen.show()
+	Events.operation_loading_started.emit(id)
+	_load_operation.call_deferred(id, path, new_campaign)
+	return OK
+
+
+func is_loading() -> bool:
+	return _loading
+
+
+func _load_operation(id: StringName, path: String, new_campaign: bool) -> void:
+	# Even cached resources must wait until the loading screen has been drawn.
+	await _await_display_frame()
+	var error := ResourceLoader.load_threaded_request(path, "PackedScene")
+	if error != OK:
+		_fail_loading(id, error)
+		return
+	var deadline := Time.get_ticks_msec() + int(GameConfig.LOADING_TIMEOUT_SECONDS * 1000.0)
+	var packed: PackedScene
+	while true:
+		var progress: Array = []
+		var status := ResourceLoader.load_threaded_get_status(path, progress)
+		if not progress.is_empty():
+			_publish_loading_progress(id, float(progress[0]) * GameConfig.LOADING_RESOURCE_PROGRESS_MAX, &"resources")
+		match status:
+			ResourceLoader.THREAD_LOAD_LOADED:
+				# Only terminal LOADED/FAILED requests can be collected without waiting.
+				packed = ResourceLoader.load_threaded_get(path) as PackedScene
+				break
+			ResourceLoader.THREAD_LOAD_FAILED:
+				ResourceLoader.load_threaded_get(path) # Release the failed request's load token.
+				_fail_loading(id, ERR_FILE_CORRUPT)
+				return
+			ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				_fail_loading(id, ERR_FILE_NOT_FOUND)
+				return
+		if Time.get_ticks_msec() >= deadline:
+			_fail_loading(id, ERR_TIMEOUT)
+			return
+		await get_tree().process_frame
+	if packed == null or not packed.can_instantiate():
+		_fail_loading(id, ERR_FILE_CORRUPT)
+		return
+	_publish_loading_progress(id, GameConfig.LOADING_RESOURCE_PROGRESS_MAX, &"scene")
+	await _await_display_frame()
+	_loading_scene_deployment = true
+	error = start_operation(id, new_campaign)
+	_loading_scene_deployment = false
+	# The synchronous API unpauses before replacing the scene. Retain loading ownership.
+	get_tree().paused = true
+	if error != OK:
+		_fail_loading(id, error)
+		return
+	await get_tree().scene_changed
+	await _await_display_frame()
+	_publish_loading_progress(id, 1.0, &"ready")
+	# A real full-bar frame is visible before input or physics can resume.
+	await _await_display_frame()
+	_loading_screen.hide()
+	_loading = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Events.operation_loading_finished.emit(id)
+
+
+func _await_display_frame() -> void:
+	await get_tree().process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+
+func _publish_loading_progress(id: StringName, progress: float, phase: StringName) -> void:
+	_loading_progress = clampf(maxf(_loading_progress, progress), 0.0, 1.0)
+	Events.operation_loading_progress.emit(id, _loading_progress, phase)
+
+
+func _fail_loading(id: StringName, error: Error) -> void:
+	_loading = false
+	_loading_screen.hide()
+	get_tree().paused = false
+	Input.mouse_mode = _loading_mouse_mode
+	Events.operation_loading_failed.emit(id, error)
+	Events.level_deployment_failed.emit(id, error)
+
+
+func pause_operation() -> bool:
+	if _loading or _operation_paused or get_tree().paused or _pause_menu == null:
+		return false
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path == GameConfig.MENU_SCENE_PATH:
+		return false
+	if GameState.mission_phase in [GameState.MissionPhase.COMPLETED, GameState.MissionPhase.GAME_OVER]:
+		return false
+	if not GameConfig.LEVEL_REGISTRY.has(GameState.current_level) \
+			or scene.scene_file_path != GameConfig.LEVEL_REGISTRY[GameState.current_level]["scene_path"]:
+		return false
+	_pause_mouse_mode = Input.mouse_mode
+	GameState.is_aiming = false
+	Events.player_aim_changed.emit(false)
+	Events.gameplay_input_cancelled.emit()
+	_operation_paused = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Events.game_pause_changed.emit(true)
+	return true
+
+
+func resume_operation() -> void:
+	if not _operation_paused or _loading:
+		return
+	_operation_paused = false
+	get_tree().paused = false
+	Input.mouse_mode = _pause_mouse_mode
+	Events.game_pause_changed.emit(false)
+
+
+func is_operation_paused() -> bool:
+	return _operation_paused
+
+
+func _input(event: InputEvent) -> void:
+	if _loading:
+		get_viewport().set_input_as_handled()
+		return
+	if _operation_paused:
+		return # The pause panel and its settings/confirmation own paused input.
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == KEY_ESCAPE and pause_operation():
+		get_viewport().set_input_as_handled()
+
+
+func _on_quit_requested() -> void:
+	if _operation_paused and not _loading:
+		get_tree().quit()
 
 
 func get_setting(key: StringName) -> Variant:
@@ -118,6 +307,8 @@ func start_new_operation() -> Error:
 
 
 func start_operation(id: StringName, new_campaign: bool = false) -> Error:
+	if _loading and not _loading_scene_deployment:
+		return ERR_BUSY
 	if not GameConfig.LEVEL_REGISTRY.has(id):
 		return ERR_INVALID_PARAMETER
 	if not is_level_unlocked(id):
@@ -141,6 +332,7 @@ func start_operation(id: StringName, new_campaign: bool = false) -> Error:
 	SceneLink.pickup_snapshots.clear()
 	GameState.current_level = id
 	_last_scene_path = "" # A fresh deployment is not a SceneLink progression event.
+	resume_operation()
 	get_tree().paused = false
 	var error := get_tree().change_scene_to_packed(packed)
 	if error != OK:
@@ -153,8 +345,11 @@ func start_operation(id: StringName, new_campaign: bool = false) -> Error:
 
 
 func show_menu(screen: StringName = &"main_menu") -> Error:
+	if _loading:
+		return ERR_BUSY
 	if not ResourceLoader.exists(GameConfig.MENU_SCENE_PATH):
 		return ERR_FILE_NOT_FOUND
+	resume_operation()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var scene := get_tree().current_scene
@@ -247,7 +442,7 @@ func _on_mission_completed() -> void:
 
 
 func _on_level_selected(id: StringName) -> void:
-	var error := start_operation(id)
+	var error := request_operation(id)
 	if error != OK:
 		Events.level_deployment_failed.emit(id, error)
 

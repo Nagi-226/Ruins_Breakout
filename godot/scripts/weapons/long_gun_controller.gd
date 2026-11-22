@@ -104,6 +104,11 @@ func _cancel_charge() -> void:
 	_charge_mouse_captured = false
 
 
+func _on_gameplay_input_cancelled() -> void:
+	super()
+	_cancel_charge()
+
+
 func _tick_weapon(delta: float) -> void:
 	super(delta)
 	if weapon_data.weapon_id != &"em127g":
@@ -577,8 +582,11 @@ func _start_reload() -> void:
 	_reload_generation += 1
 	var generation := _reload_generation
 	Events.weapon_reload_started.emit(weapon_id)
-	# SIG516/SR25的实际暂停冻结换弹计时和弹药结算。
-	await get_tree().create_timer(weapon_data.reload_time, weapon_id not in [&"sig516", &"sr25"]).timeout
+	# 暂停冻结换弹计时和弹药结算。
+	get_tree().create_timer(weapon_data.reload_time, false).timeout.connect(_on_reload_timeout.bind(generation, weapon_id), CONNECT_ONE_SHOT)
+
+
+func _on_reload_timeout(generation: int, weapon_id: StringName) -> void:
 	if not is_instance_valid(self) or generation != _reload_generation:
 		return
 	Events.weapon_reloaded.emit(weapon_id)

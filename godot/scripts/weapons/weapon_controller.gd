@@ -46,11 +46,13 @@ func _ready() -> void:
 	if _view_model != null:
 		_view_model_base_pos = _view_model.position
 	Events.weapon_switched.connect(_on_weapon_switched)
+	Events.gameplay_input_cancelled.connect(_on_gameplay_input_cancelled)
 	visible = _is_current_weapon()
 
 
 func _exit_tree() -> void:
 	Events.weapon_switched.disconnect(_on_weapon_switched)
+	Events.gameplay_input_cancelled.disconnect(_on_gameplay_input_cancelled)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,6 +84,12 @@ func _process(delta: float) -> void:
 
 
 # ===== 子类钩子 =====
+
+## 暂停前取消缓存输入；保留冷却、换弹及弹药状态。
+func _on_gameplay_input_cancelled() -> void:
+	_trigger_held = false
+	_burst_left = 0
+
 
 ## 是否当前手持武器（输入/显示门控的唯一判据）。
 func _is_current_weapon() -> bool:

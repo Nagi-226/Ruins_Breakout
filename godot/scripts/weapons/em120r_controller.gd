@@ -302,7 +302,10 @@ func _start_reload() -> void:
 	_reload_generation += 1
 	var generation := _reload_generation
 	Events.weapon_reload_started.emit(weapon_data.weapon_id)
-	await get_tree().create_timer(weapon_data.reload_time).timeout
+	get_tree().create_timer(weapon_data.reload_time, false).timeout.connect(_on_reload_timeout.bind(generation), CONNECT_ONE_SHOT)
+
+
+func _on_reload_timeout(generation: int) -> void:
 	if generation == _reload_generation:
 		Events.weapon_reloaded.emit(weapon_data.weapon_id)
 
