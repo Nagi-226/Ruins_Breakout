@@ -1,8 +1,40 @@
 # 《熄烛者》Snuffers
 
-> **更名通告（2026-08-19）**：项目已更名为《熄烛者》（Snuffers），定位为 EDAA 原创设定的衍生 FPS（熄烛者特遣队题材）。本 README 下部为 Web/Electron 旧线历史文档，已统一使用《熄烛者》与 Snuffers 名称。
+<img src="godot/assets/branding/snuffers_icon.png" width="96" align="right" alt="Snuffers 独立启动图标">
 
-当前主线为 **Godot 4.6.2 + GDScript** 第一人称战术射击游戏，包含街区、工业仓库与综合武器靶场；旧 HTML5／Electron 技术线仅作历史资料保留。
+基于 EDAA 原创世界观的第一人称战术射击游戏，以熄烛者特遣队执行异常应对任务为主题。当前主线使用 **Godot 4.6.2 标准版 + GDScript**。
+
+> **当前验收状态 · 2026-11-22**：机主已通过启动终端、独立图标、真实加载界面与游戏内暂停菜单验收，批准 `dev1 → master` 合入。对应玩法提交为 `20cbeeb`，完整记录见[当天交接](desktop-port/godot-spike/03-handoff-2026-11-22.md)。
+
+## 当前可玩内容
+
+- **原生行动终端**：开始作业、关卡简报、11 项实时设置、资产署名与退出确认；桌面和窗口使用项目原创的独立启动图标。
+- **真实加载界面**：开始作业后显示雷暴背景和资源加载进度；场景初始化完成并绘制满条后切入游戏。
+- **游戏内暂停**：`Esc` 打开居中的继续／设置／返回主菜单／退出选项；暂停冻结游戏、换弹及蓄力输入，返回与退出需确认。
+- **战术射击**：雷械与 SIG516、SR25、M700 等现役武器，包含独立枪声、光学准星、变倍瞄具、武器配件和实装换弹动作；纳米装甲、隐形、夜视与战术地图已接入。
+
+| 区域 | 当前用途 |
+|---|---|
+| C1M1 · 城中村南段 | 首个正式关卡，主街、巷弄与取证目标 |
+| C1M2 · 仓库区 | 第二个正式关卡，工业货区、仓库与装甲车领装；完成 C1M1 后解锁 |
+| 综合武器靶场 | 全武器解锁的校准场，不计入正式任务进度 |
+
+**进度记录**：设置以及正式关卡完成／解锁记录可跨启动保留。新作业会重置关卡记录；完整任务快照尚未接入，当前“继续作业”为禁用状态。
+
+### 原生界面
+
+![Godot 原生行动终端](desktop-port/godot-spike/screenshots/main_menu_2026_11_22.png)
+
+<details>
+<summary>查看加载与暂停界面</summary>
+
+![真实加载界面](desktop-port/godot-spike/screenshots/loading_screen_2026_11_22.png)
+
+![游戏内居中暂停菜单](desktop-port/godot-spike/screenshots/pause_menu_2026_11_22.png)
+
+</details>
+
+以上为 Godot 原生界面截图；启动和加载背景使用项目雷暴概念图。截图来源与场景素材署名见[截图台账](desktop-port/godot-spike/screenshots/ATTRIBUTION.md)。
 
 ## 分支说明
 
@@ -13,7 +45,88 @@
 | `dev2` | 实验与备用分支 |
 | `dev_mobile` | 旧 HTML5 移动端技术线存档 |
 
-## 项目结构
+## Godot 开发版启动
+
+使用 **Godot 4.6.2 标准版**打开 `godot/project.godot`，完成导入后按 **F5** 运行项目主入口。也可在仓库根目录执行：
+
+```powershell
+# Godot 可执行文件已加入 PATH 时
+godot --path godot
+```
+
+Windows 桌面快捷方式由以下工具安装；将示例引擎路径替换为本机路径：
+
+```powershell
+.\godot\tools\install_desktop_shortcut.ps1 -GodotExecutable 'C:\Tools\Godot\Godot_v4.6.2-stable_win64.exe'
+```
+
+双击桌面 **Snuffers** 快捷方式进入启动终端。该快捷方式运行本机 Godot 工程；独立 EXE 由 `godot/tools/daily_build.ps1` 另行构建，详情见[构建工具说明](godot/tools/README.md)。
+
+模型和音频等资源的来源见[游戏资产台账](godot/ATTRIBUTION.md)。原始第三方素材按仓库规则单独管理，从源码运行或导出前请准备完整本地资源。
+
+## Godot 键鼠操作
+
+| 操作 | 按键 |
+|---|---|
+| 移动／疾跑 | `W A S D`／`Shift + W` |
+| 跳跃／蓄力跳跃 | `Space`／按住 `Space` |
+| 趴下 | `C` |
+| 视角／开火／按住开镜 | 鼠标移动／左键／右键 |
+| 换弹 | `R` |
+| 切枪／武器类别 | 滚轮／`1–6` |
+| 可变倍镜倍率 | 支持变倍的瞄具开镜时使用滚轮，如 SR25、M700 |
+| 射击模式 | `X`，按武器可用模式切换 |
+| 配件模式 | `L`，G17／MPX／SIG516 |
+| 投掷 EC-60E | `G` |
+| 夜视／装甲／隐形 | `N`／`Q`／`E` |
+| 交互／战术地图 | `F`／`M` |
+| 呼叫直升机 | `H`，按任务状态开放 |
+| 暂停／继续作业 | `Esc` |
+
+暂停菜单支持鼠标、方向键或 `W/S` 选择，`Enter` 确认；设置页面按 `Esc` 返回暂停面板。
+
+## 最近验证
+
+2026-11-22，在本机完整资源工程上通过：
+
+| 检查 | 结果 |
+|---|---|
+| 加载与暂停集成 | 46 项断言通过 |
+| 输入取消与换弹暂停 | 24 项断言通过 |
+| 四类换弹场景销毁 | 32 项断言通过 |
+| 关联回归 | 32 个测试全部通过 |
+| L1 全链 | 251 脚本、56 场景、74 信号契约全绿 |
+| 机主试玩验收 | 合格，已批准合入 master |
+
+校验入口为 `godot/tools/check.ps1`；异机运行前按工具说明调整脚本中的 Godot 引擎路径。原生输入测试需要图形窗口，测试入口见 [加载／暂停测试](godot/tests/test_frontend_loading_pause.gd)。
+
+## 当前项目结构
+
+```text
+Snuffers/
+├── godot/
+│   ├── project.godot       # 当前游戏入口
+│   ├── autoload/           # 信号、参数、运行时状态与前端服务
+│   ├── scenes/             # 玩家、武器、敌人、关卡与 UI
+│   ├── scripts/            # GDScript 实现
+│   ├── assets/             # 模型、音频、材质与品牌素材
+│   ├── tests/              # 契约、集成与回归测试
+│   └── tools/              # L1、构建及桌面快捷方式
+└── desktop-port/
+    ├── godot-spike/        # 设计、交接、验收记录与截图
+    └── electron/           # 历史 Web/Electron 构建资料
+```
+
+代码许可证见 [LICENSE](LICENSE)，资源遵循各自的资产台账。
+
+## Web／Electron 历史资料
+
+项目于 2026-08-19 更名为《熄烛者》（Snuffers）。以下目录、触屏操作和浏览器打包说明属于旧技术线，保留用于查阅。
+
+<details>
+<summary>展开旧 Web／Electron 运行、操作及打包说明</summary>
+
+### 旧线项目结构
 
 ```
 Snuffers/
@@ -142,3 +255,5 @@ node preview-server.js
 - Firefox 90+
 
 需要支持 WebGL 和 Touch Events（桌面端为 Pointer Lock）。
+
+</details>
