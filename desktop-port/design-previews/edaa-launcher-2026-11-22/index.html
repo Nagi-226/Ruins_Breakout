@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熄烛者 · EDAA 行动终端设计预览</title>
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+<div class="preview_bar" aria-label="设计预览工具栏">
+  <span class="preview_label">DESIGN STUDY / 01 <b>交互设计稿</b></span>
+  <div class="compare_controls" role="group" aria-label="比较设计">
+    <button id="codex_view" class="selected" aria-pressed="true">Codex · 行动终端</button>
+    <button id="minimax_view" aria-pressed="false">MiniMax · 文档布局复刻</button>
+  </div>
+  <button id="replay_intro">重播启动序列 ↗</button>
+</div>
+<div id="terminal" class="terminal">
+  <div class="scene_background" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="identity_bar">
+    <button class="identity" data-action="home" aria-label="返回主菜单">
+      <img src="assets/edaa_emblem.png" alt="EDAA 星钉锁地徽记">
+      <span><b>E D A A</b><small>地球防卫与异常歼灭阵线</small></span>
+    </button>
+    <div class="terminal_identity"><span>行动接入终端</span><small>OPERATIONS ACCESS / SNUFFERS–01</small></div>
+    <div class="link_status"><i></i><span>灯塔 · 链路在线<small>ENCRYPTED CONNECTION</small></span></div>
+  </header>
+
+  <main id="home" class="screen home_screen active" aria-label="主菜单">
+    <section class="home_navigation">
+      <p class="eyebrow"><span class="red_line"></span>熄烛–01 / 雷暴</p>
+      <h1>熄烛者</h1>
+      <p class="wordmark">S N U F F E R S</p>
+      <p class="home_caption">识别。歼灭。归于沉寂。</p>
+      <nav class="menu" aria-label="启动菜单">
+        <button class="menu_row primary" data-action="new_operation"><span class="menu_number">01</span><span class="menu_text">开始作业<small>NEW OPERATION</small></span><span class="menu_arrow">↗</span></button>
+        <button class="menu_row" disabled><span class="menu_number">02</span><span class="menu_text">继续作业<small>CONTINUE</small></span><span class="row_note">暂无记录</span></button>
+        <button class="menu_row" data-action="missions"><span class="menu_number">03</span><span class="menu_text">作战简报<small>OPERATION BRIEF</small></span><span class="menu_arrow">→</span></button>
+        <button class="menu_row" data-action="settings"><span class="menu_number">04</span><span class="menu_text">终端设置<small>SETTINGS</small></span><span class="menu_arrow">→</span></button>
+        <button class="menu_row" data-action="credits"><span class="menu_number">05</span><span class="menu_text">制作与署名<small>CREDITS</small></span><span class="menu_arrow">→</span></button>
+        <button class="menu_row exit_row" data-action="exit"><span class="menu_number">06</span><span class="menu_text">断开连接<small>EXIT</small></span><span class="menu_arrow">×</span></button>
+      </nav>
+    </section>
+    <section class="field_brief" aria-label="任务档案摘要">
+      <div class="file_header"><span>行动档案 / 01</span><span class="classification">内部作业资料</span></div>
+      <div class="file_title"><span>C1M1</span><h2>城中村南段</h2><small>OLD TOWN SOUTH</small></div>
+      <div class="brief_line"><span class="tier blue">蓝色威胁</span><span>三级响应</span><span>城区作业</span></div>
+      <p>主街与 T 字横街。<br>巷弄深处仍在放电。</p>
+      <button class="text_link" data-action="missions">查阅作战简报 <span>→</span></button>
+    </section>
+    <div class="subject_caption"><span class="tiny_cross">+</span><span>熄烛–01 / 雷暴<small>火炬架 · 城区战配置</small></span><span class="caption_rule"></span></div>
+  </main>
+
+  <main id="missions" class="screen workspace" aria-label="作战简报">
+    <div class="workspace_heading"><div><p class="eyebrow">OPERATIONS / 03</p><h2>作战简报<span>选择部署区域</span></h2></div><button class="back" data-action="home">← 返回主菜单</button></div>
+    <div class="mission_workspace">
+      <nav class="mission_list" aria-label="关卡列表">
+        <button class="mission_card selected" data-level="c1m1" aria-pressed="true"><span class="card_top"><b>01 / C1M1</b><span class="tier blue">蓝级</span></span><h3>城中村南段</h3><small>OLD TOWN SOUTH</small><span class="card_bottom">三级响应<span>可部署 ↗</span></span></button>
+        <button class="mission_card" data-level="c1m2" aria-pressed="false"><span class="card_top"><b>02 / C1M2</b><span class="tier purple">紫级</span></span><h3>仓库区</h3><small>DISTRICT B</small><span class="card_bottom">二级响应<span>预览档案 →</span></span></button>
+        <button class="mission_card range_card" data-level="range" aria-pressed="false"><span class="card_top"><b>EX / RANGE</b><span class="tier gray">训练</span></span><h3>综合武器靶场</h3><small>WEAPONS RANGE</small><span class="card_bottom">全武器解锁<span>可部署 ↗</span></span></button>
+        <p class="list_note">作业序列 / 2 个正式区域 + 1 个校准场<br>仓库区在完成城中村南段后解锁。</p>
+      </nav>
+      <section class="mission_detail" aria-label="选中关卡详情">
+        <div class="map_frame"><img id="mission_map" src="assets/minimap_street.png" alt="城中村南段离线战术底图局部"><div class="map_grid"></div><div class="map_scan"></div><div class="map_top"><span>区域测绘 / 局部预览</span><span id="map_code">C1M1</span></div><span class="north_marker">N<br>↑</span><div class="map_bottom"><span>TACTICAL MAP / DETAIL</span><span>+ ━━━ +</span></div></div>
+        <div class="mission_description"><div class="mission_title"><div><p id="detail_english" class="eyebrow">OLD TOWN SOUTH</p><h3 id="detail_title">城中村南段</h3></div><span id="detail_tier" class="tier blue">蓝色威胁</span></div><p id="detail_brief">主街与 T 字横街，巷弄深处仍在放电。取证终端散在二层与车库。</p><dl><div><dt>作业范围</dt><dd id="detail_area">主街 120m + 南延走廊</dd></div><div><dt>已知目标</dt><dd id="detail_targets">人类寄生体 · 孢子</dd></div><div><dt>响应等级</dt><dd id="detail_response">三级响应</dd></div></dl><div class="deployment_row"><span id="deployment_note">行动资料已就绪</span><button id="deploy_button" class="deploy" data-action="deploy">确认部署 <span>↗</span></button></div></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="settings" class="screen workspace" aria-label="终端设置">
+    <div class="workspace_heading"><div><p class="eyebrow">CONFIGURATION / 04</p><h2>终端设置<span>作业参数</span></h2></div><button class="back" data-action="home">← 返回主菜单</button></div>
+    <div class="settings_workspace">
+      <nav class="settings_tabs" aria-label="设置类别"><button class="selected" data-settings="control">01 <span>控制与视图</span>→</button><button data-settings="audio">02 <span>音频</span>→</button><p>参数改变后即时预览。<br>此稿使用会话内演示值。</p></nav>
+      <section class="parameter_panel"><div class="parameter_heading"><span id="parameter_title">控制与视图</span><small>OPERATOR PREFERENCES</small></div>
+        <div id="control_parameters" class="parameter_group active">
+          <label class="parameter_row"><span>鼠标灵敏度<small>MOUSE SENSITIVITY</small></span><input type="range" min="0.3" max="5" step="0.1" value="2" data-default="2"><output>2.0</output></label>
+          <label class="parameter_row"><span>开镜灵敏度<small>ADS MULTIPLIER</small></span><input type="range" min="0.1" max="1" step="0.05" value="0.3" data-default="0.3"><output>0.30</output></label>
+          <label class="parameter_row"><span>基础视野<small>FIELD OF VIEW</small></span><input type="range" min="60" max="100" step="1" value="75" data-default="75"><output>75°</output></label>
+          <label class="parameter_row toggle_row"><span>反转 Y 轴<small>INVERT VERTICAL AXIS</small></span><input type="checkbox" role="switch" data-default="false"><span class="toggle_text">关闭</span></label>
+          <label class="parameter_row toggle_row"><span>显示小地图<small>MINIMAP</small></span><input type="checkbox" role="switch" checked data-default="true"><span class="toggle_text">开启</span></label>
+          <label class="parameter_row toggle_row"><span>伤害数字<small>DAMAGE NUMBERS</small></span><input type="checkbox" role="switch" checked data-default="true"><span class="toggle_text">开启</span></label>
+        </div>
+        <div id="audio_parameters" class="parameter_group">
+          <label class="parameter_row"><span>主音量<small>MASTER</small></span><input type="range" min="0" max="1" step="0.01" value="1" data-default="1"><output>100%</output></label>
+          <label class="parameter_row"><span>音效<small>SOUND EFFECTS</small></span><input type="range" min="0" max="1" step="0.01" value="0.8" data-default="0.8"><output>80%</output></label>
+          <label class="parameter_row"><span>循环音效<small>LOOPS</small></span><input type="range" min="0" max="1" step="0.01" value="0.4" data-default="0.4"><output>40%</output></label>
+          <label class="parameter_row"><span>环境音<small>AMBIENCE</small></span><input type="range" min="0" max="1" step="0.01" value="0.25" data-default="0.25"><output>25%</output></label>
+          <label class="parameter_row"><span>枪声音高抖动<small>PITCH VARIATION</small></span><input type="range" min="0" max="0.3" step="0.01" value="0.1" data-default="0.1"><output>0.10</output></label>
+        </div>
+        <div class="parameter_footer"><span id="settings_status">当前参数 / 默认配置</span><button class="back" data-action="reset_settings">恢复默认值 ↺</button></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="archive" class="screen workspace" aria-label="作业记录">
+    <div class="workspace_heading"><div><p class="eyebrow">ARCHIVE / 02</p><h2>作业记录<span>归档柜</span></h2></div><button class="back" data-action="home">← 返回主菜单</button></div>
+    <section class="archive_panel"><p>档案索引 / LOCAL RECORDS</p><div class="archive_slot"><span>AUTO</span><b>自动作业记录</b><small>暂无记录</small></div><div class="archive_slot"><span>01</span><b>手动作业记录</b><small>空槽</small></div><div class="archive_slot"><span>02</span><b>手动作业记录</b><small>空槽</small></div><div class="archive_slot"><span>03</span><b>手动作业记录</b><small>空槽</small></div><p class="archive_note">尚无可恢复的作业记录。</p></section>
+  </main>
+
+  <main id="credits" class="screen workspace" aria-label="制作与署名">
+    <div class="workspace_heading"><div><p class="eyebrow">CREDITS / 05</p><h2>制作与署名<span>档案附录</span></h2></div><button class="back" data-action="home">← 返回主菜单</button></div>
+    <section class="credits_panel"><img src="assets/edaa_emblem.png" alt="EDAA 原创徽记"><div><p class="eyebrow">IDENTIFY / ERADICATE / SILENCE</p><h3>熄烛者 · Snuffers</h3><p>EDAA 世界观、徽记与项目美术 / 机主原创设定及已批准概念资产</p><p>界面设计 / Codex</p><p>本预览使用雷暴 v8 标准概念图、现有离线战术底图。<br>游戏完整版保留现有社区模型与枪声的许可及作者署名。</p><button class="text_link" data-action="archive">查阅归档柜布局 →</button></div></section>
+  </main>
+
+  <main id="minimax" class="screen minimax_screen" aria-label="MiniMax 文档布局复刻">
+    <div class="minimax_reconstruction_note">依据 18-frontend-menu-design.md §4.3 复刻结构；MiniMax 尚未产出实际菜单画面。</div>
+    <div class="minimax_layout"><section class="minimax_left"><img src="assets/edaa_emblem.png" class="minimax_watermark" alt=""><h1>熄 烛 者</h1><p>S N U F F E R S</p><p>熄烛者特遣队 · 雷暴</p><nav><button data-action="new_operation">▸ 新 作 业 <small>NEW OPERATION</small></button><button disabled>▸ 继续作业 <small>NO RECORD</small></button><button data-action="missions">▸ 作战简报 <small>OPERATION BRIEF</small></button><button data-action="settings">▸ 设 置 <small>SETTINGS</small></button><button data-action="credits">▸ 制作名单 <small>CREDITS</small></button></nav></section><aside class="minimax_right"><h3>▸ 灯塔 ASI</h3><p>信号 <span>● 已连通</span></p><hr><small>上次作业</small><p>无作业记录</p><hr><small>存档槽</small><p>auto <span>空</span></p><p>manual_1 <span>空</span></p><p>manual_2 <span>空</span></p><p>manual_3 <span>空</span></p></aside></div>
+  </main>
+
+  <footer class="terminal_footer"><div class="motto"><span>IDENTIFY</span><i>◆</i><span>ERADICATE</span><i>◆</i><span>SILENCE</span></div><div class="keyboard_hint"><kbd>↑ ↓</kbd> 选择 <kbd>ENTER</kbd> 确认 <kbd>ESC</kbd> 返回</div><span class="footer_version">SNUFFERS / EDAA</span></footer>
+  <div id="intro" class="intro" hidden><img src="assets/edaa_emblem.png" alt="EDAA 星钉锁地 · 利剑贯心徽记"><h2>熄 烛 者</h2><p>S N U F F E R S</p><button id="skip_intro">按任意键接入行动终端</button></div>
+  <dialog id="preview_dialog"><p class="eyebrow">OPERATIONS ACCESS</p><h3 id="dialog_title">部署确认</h3><p id="dialog_body"></p><form method="dialog"><button class="deploy">返回终端 <span>↵</span></button></form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</div>
+<script src="launcher.js"></script>
+</body>
+</html>
